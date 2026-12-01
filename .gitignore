@@ -2,7 +2,12 @@ node_modules/
 dist/
 dist-pages/
 test-results-pages/
+test-results-demo/
 .env*
+!.env.example
+.firebase/
+firebase-export-*/
+*-firebase-adminsdk-*.json
 *.local
 *.log
 test-results/

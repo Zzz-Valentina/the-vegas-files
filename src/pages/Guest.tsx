@@ -1,8 +1,9 @@
 import { art } from '../data/assets';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useGuest } from '../data/GuestContext';
-import { useDemo } from '../data/DemoProvider';
+import { demoEnabled } from '../data/environment';
+import { FlightEditor } from '../components/TravelEditor';
 import { categories, days, roleNames, type Leg } from '../data/trip';
 import { daysToTrip, vegasDate, nextPublic, shortDate } from '../data/selectors';
 import { Icon, Spark } from '../components/Icon';
@@ -11,6 +12,8 @@ import { Empty, EventCard, FlightDetail, Progress, Title } from '../components/T
 
 const totalTasks = categories.reduce((total, category) => total + category.items.length, 0);
 function BrideLetter() {
+  const { welcome } = useGuest();
+  if (!welcome?.letter) return null;
   return (
     <details className="letter">
       <summary>
@@ -19,16 +22,13 @@ function BrideLetter() {
         </span>
         <span>
           <small className="eyebrow">Solo para la novia</small>
-          <strong>Una carta para Alma</strong>
+          <strong>{welcome.letterTitle || 'Una carta para ti'}</strong>
         </span>
         <Icon name="down" />
       </summary>
       <div className="letter-body">
-        <p>
-          Alma, esta vez te toca dejar que nosotras hagamos los planes. Guarda un hueco en la maleta
-          para las historias que vas a traer de vuelta.
-        </p>
-        <em>Con cariño, tus ocho compañeras de viaje.</em>
+        <p>{welcome.letter}</p>
+        {welcome.signature && <em>{welcome.signature}</em>}
       </div>
     </details>
   );
@@ -265,12 +265,12 @@ export function Packing() {
   );
 }
 export function PersonalFlights() {
-  const { myFlights } = useGuest();
+  const { myFlights, saveFlight } = useGuest();
   const [leg, setLeg] = useState<Leg>('llegada');
   return (
     <>
       <Title kicker="Tarjeta de embarque" title="Mis vuelos">
-        Horarios de llegada y salida en Las Vegas. Datos de demostración.
+        Horarios de llegada y salida en Las Vegas.{demoEnabled && ' Datos de demostración.'}
       </Title>
       <div className="flight-layout">
         <img src={art('flight.webp')} alt="Maleta de viaje ante la pista al anochecer" />
@@ -287,13 +287,20 @@ export function PersonalFlights() {
           ) : (
             <Empty>Tu vuelo aparecerá aquí cuando esté asignado.</Empty>
           )}
+          {saveFlight && (
+            <FlightEditor
+              key={leg}
+              flight={myFlights[leg]}
+              onSave={(next, prev) => saveFlight(leg, next, prev)}
+            />
+          )}
         </section>
       </div>
     </>
   );
 }
 export function Surprises() {
-  const { events, role, base, person } = useGuest();
+  const { events, role, base, person, welcome } = useGuest();
   const bride = role === 'novia';
   const mysteries = events.filter((e) => e.status !== 'visible');
   const brideReveals = events.filter((e) => e.forBride && e.status === 'visible');
@@ -309,15 +316,14 @@ export function Surprises() {
       </Title>
       {bride ? (
         <>
-          <div className="clue">
-            <Spark />
-            <span className="eyebrow">Pista de bienvenida</span>
-            <h2>Haz sitio para algo rosa.</h2>
-            <p>
-              Un pañuelo, unos pendientes, tu labial favorito… Elige un pequeño detalle para nuestro
-              primer brindis.
-            </p>
-          </div>
+          {welcome?.clue && (
+            <div className="clue">
+              <Spark />
+              <span className="eyebrow">Pista de bienvenida</span>
+              <h2>{welcome.clueTitle || 'Tu pista'}</h2>
+              <p>{welcome.clue}</p>
+            </div>
+          )}
           <BrideLetter />
         </>
       ) : mysteries.length ? (
@@ -352,33 +358,41 @@ export function Surprises() {
   );
 }
 export function Info() {
-  const { notices } = useGuest();
+  const { notices, hotel } = useGuest();
   return (
     <>
       <Title kicker="A mano durante el viaje" title="Información importante">
-        Directorio de muestra para coordinar al grupo en Las Vegas.
+        {demoEnabled
+          ? 'Directorio de muestra para coordinar al grupo en Las Vegas.'
+          : 'Directorio del grupo en Las Vegas.'}
       </Title>
       <div className="info-columns">
         <section className="panel">
           <p className="eyebrow">
             <Icon name="pin" />
-            Alojamiento ficticio
+            {demoEnabled ? 'Alojamiento ficticio' : 'Alojamiento'}
           </p>
-          <h2>Hotel Cielo</h2>
-          <dl className="facts">
-            <div>
-              <dt>Ubicación</dt>
-              <dd>18 Avenida Solana · Distrito del Strip</dd>
-            </div>
-            <div>
-              <dt>Recepción</dt>
-              <dd>Lobby principal · Extensión 100</dd>
-            </div>
-            <div>
-              <dt>Contacto del grupo</dt>
-              <dd>Iris Mar · Organiza el viaje</dd>
-            </div>
-          </dl>
+          {hotel ? (
+            <>
+              <h2>{hotel.name}</h2>
+              <dl className="facts">
+                <div>
+                  <dt>Ubicación</dt>
+                  <dd>{hotel.address}</dd>
+                </div>
+                <div>
+                  <dt>Recepción</dt>
+                  <dd>{hotel.reception || 'Pendiente'}</dd>
+                </div>
+                <div>
+                  <dt>Contacto del grupo</dt>
+                  <dd>{hotel.contact || 'Pendiente'}</dd>
+                </div>
+              </dl>
+            </>
+          ) : (
+            <Empty>La organizadora aún no ha publicado el alojamiento.</Empty>
+          )}
         </section>
         <section className="panel">
           <p className="eyebrow">
@@ -398,9 +412,8 @@ export function Info() {
     </>
   );
 }
-export function Profile() {
-  const { person, role, base } = useGuest();
-  const { rename } = useDemo();
+export function Profile({ children }: { children?: ReactNode } = {}) {
+  const { person, role, base, rename } = useGuest();
   const [message, setMessage] = useState('');
   return (
     <>
@@ -409,7 +422,9 @@ export function Profile() {
         <Spark />
         <p className="eyebrow">The Vegas Files</p>
         <h2>{person.name}</h2>
-        <span>{roleNames[role]} · Pase de demostración</span>
+        <span>
+          {roleNames[role]} · {demoEnabled ? 'Pase de demostración' : 'Pase aprobado'}
+        </span>
         <div className="profile-line" />
         <span>LAS VEGAS, NEVADA · MARCH 25–29, 2027</span>
       </section>
@@ -432,28 +447,31 @@ export function Profile() {
           <Icon name="next" size={16} />
         </Link>
       </div>
-      <form
-        className="panel"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const name = String(new FormData(e.currentTarget).get('name') ?? '').trim();
-          if (!name) {
-            setMessage('Escribe un nombre ficticio.');
-            return;
-          }
-          rename(name);
-          setMessage('Nombre actualizado en esta demo.');
-        }}
-      >
-        <label>
-          Nombre ficticio del pase
-          <input name="name" required maxLength={70} defaultValue={person.name} />
-        </label>
-        <button className="button soft" type="submit">
-          Guardar nombre
-        </button>
-        {message && <p role="status">{message}</p>}
-      </form>
+      {demoEnabled && rename && (
+        <form
+          className="panel"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = String(new FormData(e.currentTarget).get('name') ?? '').trim();
+            if (!name) {
+              setMessage('Escribe un nombre ficticio.');
+              return;
+            }
+            rename(name);
+            setMessage('Nombre actualizado en esta demo.');
+          }}
+        >
+          <label>
+            Nombre ficticio del pase
+            <input name="name" required maxLength={70} defaultValue={person.name} />
+          </label>
+          <button className="button soft" type="submit">
+            Guardar nombre
+          </button>
+          {message && <p role="status">{message}</p>}
+        </form>
+      )}
+      {children}
       <DemoPicker text="Cambiar perfil demo" variant="soft" />
     </>
   );

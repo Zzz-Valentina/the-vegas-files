@@ -9,7 +9,8 @@ import '@fontsource/dm-sans/latin-700.css';
 import './styles/base.css';
 import './styles/cover.css';
 import './styles/trip.css';
-const App = lazy(() => import('./DemoApp'));
+import { demoEnabled } from './data/environment';
+const App = lazy(() => (demoEnabled ? import('./DemoApp') : import('./PublicApp')));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

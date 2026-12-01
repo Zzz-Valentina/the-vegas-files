@@ -99,6 +99,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         value={{
           ...state,
           base: '/demo/' + state.role,
+          hotel: {
+            name: 'Hotel Cielo',
+            address: '18 Avenida Solana · Distrito del Strip',
+            reception: 'Lobby principal · Extensión 100',
+            contact: 'Iris Mar · Organiza el viaje',
+          },
+          welcome:
+            state.role === 'novia'
+              ? {
+                  clueTitle: 'Haz sitio para algo rosa.',
+                  clue: 'Un pañuelo, unos pendientes, tu labial favorito… Elige un pequeño detalle para nuestro primer brindis.',
+                  letterTitle: 'Una carta para Alma',
+                  letter:
+                    'Alma, esta vez te toca dejar que nosotras hagamos los planes. Guarda un hueco en la maleta para las historias que vas a traer de vuelta.',
+                  signature: 'Con cariño, tus ocho compañeras de viaje.',
+                }
+              : undefined,
           events: views,
           notices: state.notices.filter((n) => !n.audience || n.audience === state.role),
           myFlights: {

@@ -57,7 +57,9 @@ function History({ records }: { records: LedgerRecord[] }) {
     .sort((a, b) => b.entry.recordedAt.localeCompare(a.entry.recordedAt));
   return (
     <details className="panel ledger-history">
-      <summary>Historial individual · {movements.length} movimientos</summary>
+      <summary>
+        Historial individual · {movements.length} {movements.length === 1 ? 'movimiento' : 'movimientos'}
+      </summary>
       {movements.map(({ entry: e, currency, concept, owner }) => (
         <div key={owner + e.id} className="ledger-line">
           <strong>
@@ -164,14 +166,22 @@ function Details({
     </>
   );
 }
-export function PersonalLedger({ records, base }: { records: LedgerRecord[]; base: string }) {
+export function PersonalLedger({
+  records, base, demo = false,
+}: {
+  records: LedgerRecord[];
+  base: string;
+  demo?: boolean;
+}) {
   return (
     <div className="ledger">
       <Link className="backlink" to={base + '/perfil'}>
         Volver a mi perfil
       </Link>
       <Title kicker="Mi perfil" title="Mis cuentas">
-        Gastos y pagos ficticios de este pase. Cualquiera puede explorar los perfiles de la demo.
+        {demo
+          ? 'Gastos y pagos ficticios de este pase. Cualquiera puede explorar los perfiles de la demo.'
+          : 'Tus gastos y pagos registrados por la organizadora.'}
       </Title>
       <section className="panel">
         <h2>Saldo con la organizadora</h2>
@@ -188,12 +198,14 @@ export function GroupLedger({
   people,
   actions,
   base,
+  demo = false,
 }: {
   records: LedgerRecord[];
   notes: Record<string, string>;
   people: Member[];
   actions: LedgerActions;
   base: string;
+  demo?: boolean;
 }) {
   const [owner, setOwner] = useState(''),
     [form, setForm] = useState<'charge' | 'payment' | null>(null),
@@ -238,7 +250,9 @@ export function GroupLedger({
         Volver al resumen
       </Link>
       <Title kicker="Panel de organización" title="Cuentas del grupo">
-        Demo pública. Usa datos ficticios. Los cambios se borran al recargar.
+        {demo
+          ? 'Usa datos ficticios. Los cambios de esta demo se borran al recargar.'
+          : 'Registro manual de cargos y pagos del viaje.'}
       </Title>
       {message && (
         <p role="status" className="feedback">
@@ -246,7 +260,13 @@ export function GroupLedger({
         </p>
       )}
       {form === 'charge' ? (
-        <ExpenseForm people={members} create={actions.create} done={done} cancel={cancel} />
+        <ExpenseForm
+          people={members}
+          create={actions.create}
+          done={done}
+          cancel={cancel}
+          demo={demo}
+        />
       ) : form === 'payment' || editing ? (
         <>
           {form === 'payment' && (

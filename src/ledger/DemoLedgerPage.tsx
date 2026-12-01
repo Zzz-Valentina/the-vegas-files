@@ -6,6 +6,7 @@ export function DemoLedgerPage() {
   if (role === 'administradora')
     return (
       <GroupLedger
+        demo
         base={base}
         records={ledger.records}
         notes={ledger.notes}
@@ -16,6 +17,6 @@ export function DemoLedgerPage() {
       />
     );
   return (
-    <PersonalLedger base={base} records={ledger.records.filter((r) => r.owner === person.id)} />
+    <PersonalLedger demo base={base} records={ledger.records.filter((r) => r.owner === person.id)} />
   );
 }

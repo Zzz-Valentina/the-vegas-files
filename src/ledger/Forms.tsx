@@ -68,9 +68,11 @@ export function ExpenseForm({
   create,
   done,
   cancel,
+  demo,
 }: {
   people: Member[];
   create: LedgerActions['create'];
+  demo: boolean;
   done: () => void;
   cancel: () => void;
 }) {
@@ -202,7 +204,10 @@ export function ExpenseForm({
         </div>
       )}
       <label>
-        Nota de organización <small>(opcional, solo datos ficticios)</small>
+        {demo ? 'Nota de organización' : 'Nota privada de organización'}{' '}
+        <small>
+          {demo ? '(opcional, solo datos ficticios)' : '(opcional, solo para la organizadora)'}
+        </small>
         <textarea name="note" maxLength={500} rows={2} />
       </label>
       <FormEnd busy={busy} error={error} cancel={cancel} />

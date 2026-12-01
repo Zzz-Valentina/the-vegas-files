@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
-  testDir: 'tests/pages',
-  outputDir: 'test-results-pages',
+  testDir: 'tests/demo',
+  outputDir: 'test-results-demo',
   workers: 1,
   timeout: 90000,
   use: {
@@ -11,8 +11,8 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   webServer: {
-    command: 'node scripts/preview-pages.mjs',
-    url: 'http://127.0.0.1:5380/the-vegas-files/',
+    command: 'npm run dev:demo -- --port 5380 --strictPort',
+    url: 'http://127.0.0.1:5380/',
     reuseExistingServer: false,
   },
 });

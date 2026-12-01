@@ -1,0 +1,43 @@
+import { test, expect } from '@playwright/test';
+import { readdir, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+test('la entrega de Hosting excluye la demo y sus datos, también con enlaces directos', async ({
+  page,
+}) => {
+  await page.route('https://**', (route) => route.abort());
+  await page.goto('http://127.0.0.1:5379/demo/novia');
+  await expect(page.getByRole('heading', { name: 'Página sin localizar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Modo demo' })).toHaveCount(0);
+  const assets = resolve('dist/assets');
+  const js = (await readdir(assets)).filter((f) => f.endsWith('.js'));
+  const scripts = (await Promise.all(js.map((f) => readFile(resolve(assets, f), 'utf8')))).join('');
+  for (const sample of [
+    'La mesa de los secretos',
+    'Luna Vega',
+    'Suite de la organizadora',
+    'Falta DemoProvider',
+    'hotel-demo',
+    'traslado-demo',
+  ])
+    expect(scripts).not.toContain(sample);
+});
+test('portada y accesos conservan su composición en escritorio y móvil', async ({ page }, info) => {
+  for (const [view, width, height] of [
+    ['desktop', 1440, 960],
+    ['mobile', 390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('http://127.0.0.1:5378/');
+    await expect(page.getByRole('heading', { name: 'The Vegas Files' })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath(view + '.png') });
+    await page.goto('http://127.0.0.1:5377/');
+    await expect(page.getByRole('link', { name: 'Abrir mi invitación' })).toBeVisible();
+    await page.getByRole('link', { name: 'Abrir mi invitación' }).click();
+    await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
+});

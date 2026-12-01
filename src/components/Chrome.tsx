@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { demoEnabled } from '../data/environment';
 import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { roleNames, type Role } from '../data/trip';
 import { Icon, Spark } from './Icon';
@@ -25,6 +26,7 @@ export function DemoPicker({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
+  if (!demoEnabled) return null;
   return (
     <>
       <button
@@ -94,17 +96,18 @@ export function DemoPicker({
     </>
   );
 }
-export function Header() {
+export function Header({ privateRole, action }: { privateRole?: Role; action?: ReactNode } = {}) {
   const { pathname, hash } = useLocation();
   const routeMatch = useMatch('/demo/:role/*');
-  const match = routeMatch?.params.role && Object.hasOwn(roleNames, routeMatch.params.role);
+  const match =
+    demoEnabled && routeMatch?.params.role && Object.hasOwn(roleNames, routeMatch.params.role);
   return (
     <header className="top">
       <div className="top-inner">
         <Brand />
-        {match ? (
+        {match || privateRole ? (
           <div className="inside-nav">
-            <TripNav />
+            <TripNav privateRole={privateRole} />
           </div>
         ) : (
           <nav className="cover-nav" aria-label="Secciones de la portada">
@@ -123,15 +126,15 @@ export function Header() {
             ))}
           </nav>
         )}
-        <DemoPicker />
+        {action === undefined ? <DemoPicker /> : action}
       </div>
     </header>
   );
 }
-export function TripNav({ mobile = false }: { mobile?: boolean }) {
+export function TripNav({ mobile = false, privateRole }: { mobile?: boolean; privateRole?: Role }) {
   const match = useMatch('/demo/:role/*');
-  const role = match?.params.role;
-  const base = '/demo/' + role;
+  const role = privateRole ?? match?.params.role;
+  const base = privateRole ? '/viaje' : '/demo/' + role;
   const entries =
     role === 'administradora'
       ? [

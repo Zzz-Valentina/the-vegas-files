@@ -1,4 +1,5 @@
 import { art } from '../data/assets';
+import { demoEnabled } from '../data/environment';
 import { Link } from 'react-router-dom';
 import { DemoPicker, Footer } from '../components/Chrome';
 import { Icon, Spark } from '../components/Icon';
@@ -110,7 +111,11 @@ export function Landing() {
           </div>
           <div className="postcard-grid">
             {files.map((f) => (
-              <Link key={f.img} to={'/demo/invitada' + f.path} className="postcard">
+              <Link
+                key={f.img}
+                to={(demoEnabled ? '/demo/invitada' : '/viaje') + f.path}
+                className="postcard"
+              >
                 <div className="postcard-img">
                   <img
                     src={art(f.img + '.webp')}

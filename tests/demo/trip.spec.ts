@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-const prefix = '/the-vegas-files/';
+const prefix = '/';
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Navegación inferior' });
 async function switchPass(page: Page, role: string) {
   await page.getByRole('button', { name: 'Modo demo' }).click();

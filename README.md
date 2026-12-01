@@ -1,35 +1,56 @@
 # The Vegas Files
 
-Invitación de viaje en React, TypeScript y Vite. La web se publica como sitio de proyecto en GitHub Pages. Cualquiera puede explorar los perfiles de invitada, novia y administradora. Los nombres, vuelos, notas e importes son ficticios. Los cambios se guardan en memoria en la pestaña y se descartan al recargar o cerrar.
+Plataforma del viaje a Las Vegas en React, TypeScript y Vite. La versión privada utiliza Firebase Authentication por correo y contraseña, Cloud Firestore y Firebase Hosting clásico en el proyecto `the-vegas-files`. La interfaz conserva la portada Vegas Sunset, los tres pases y la navegación móvil. [Abrir la web](https://the-vegas-files.web.app/) · [Dirección artística](docs/arte.md)
 
-## Probar la web
+## Trabajar con datos de prueba
 
-Con Node.js 22.18 o posterior, ejecuta desde la carpeta del proyecto:
+Instala las dependencias con `npm ci`. Para los emuladores se necesita Java 21 y para las pruebas de navegador, Google Chrome. Abre dos terminales en la carpeta del proyecto. Ejecuta `npm run emulators` en la primera y `npm run dev:local` en la segunda. Abre la dirección local de Vite. El proyecto de desarrollo se llama `demo-vegas-files`. La terminal de Authentication muestra los enlaces de verificación y recuperación para los buzones ficticios. La consola de los emuladores está en `http://127.0.0.1:4000/`.
 
-```sh
-npm ci
-npm run dev
-```
+Para recorrer las pantallas aprobadas con los nombres y vuelos de muestra, ejecuta `npm run dev:demo`. Ese modo guarda los cambios en memoria. El compilado de producción excluye la entrada de demo y sus datos. Los emuladores y la demostración visual funcionan por separado.
 
-Abre la dirección local indicada y selecciona **Modo demo**. La portada, el itinerario, la cuenta regresiva, el checklist, las sorpresas, los vuelos, la gestión de pases y los anuncios comparten el diseño Vegas Sunset. Las ilustraciones y fuentes se sirven con la aplicación. [Recursos gráficos](docs/arte.md)
+## Activar la primera administradora
 
-## Probar Mis cuentas
+1. En la web privada, registra tu nombre, correo y contraseña. Abre el mensaje de verificación y vuelve a **Ya verifiqué mi correo**. Espera a que aparezca **Cuenta pendiente**.
+2. En la consola de Firebase del proyecto `the-vegas-files`, ve a **Authentication → Usuarios**. Comprueba el correo verificado y copia el UID de tu propia cuenta.
+3. En **Firestore Database → Datos → accounts**, abre el documento de ese UID. Verifica que el campo `email` corresponde a tu buzón. Cambia en la misma operación `role` a `administradora` y `status` a `approved`. Conserva los demás campos.
+4. La sesión abierta mostrará el panel de organización. Desde **Invitadas** podrás aprobar solicitudes, asignar los pases de invitada o novia, rechazar, desactivar y reactivar. La desactivación del pase corta las lecturas privadas de las sesiones abiertas. En los emuladores se sigue el mismo procedimiento con una identidad ficticia.
 
-1. Elige **Administradora → Cuentas del grupo → Registrar cargo**. Asigna un cargo ficticio de 10,01 EUR a Luna y Alma a partes iguales. El reparto asignará 5,00 EUR a Luna y 5,01 EUR a Alma. También puedes registrar un cargo individual o introducir importes distintos.
-2. En **Detalle individual → Luna Vega**, abre el cargo y selecciona **Registrar abono**. Si registras 2 EUR, quedarán 3 EUR pendientes para Luna. Puedes escoger la fecha, el método y **Liquidar** cuando recibas el resto.
-3. En **Modo demo → Invitada → Mi perfil → Mis cuentas**, consulta el saldo y el historial de Luna. Cambia al pase de novia para ver el de Alma. Las correcciones conservan los movimientos anteriores e incluyen un motivo. La nota de organización aparece en el perfil de administradora, accesible a cualquier visitante.
+La aplicación solo permite que una persona verificada cree su propio pase pendiente. La asignación inicial del rol administrativo requiere acceso de confianza a la consola del proyecto.
 
-La aplicación calcula los importes en céntimos enteros y mantiene USD, EUR y MXN separados. Registrar un abono es una anotación de muestra. GitHub Pages sirve archivos públicos. La autenticación real, los permisos privados y la contabilidad persistente compartida requerirían un servicio adicional.
+## Gestionar el viaje desde el móvil
 
-## Comprobar y publicar
+- **Vuelos.** Cada participante guarda o modifica sus vuelos de llegada y salida en **Mis vuelos**. La administradora puede gestionarlos desde **Vuelos**.
+- **Itinerario y revelaciones.** Organización crea y edita el original, conserva sus notas internas y elige qué publicar para invitadas o para la novia. Firestore guarda el original y las copias publicadas en documentos distintos. Al editar un original, revisa y guarda la publicación de cada audiencia.
+- **Hotel y avisos.** En **Avisos**, organización edita el alojamiento y el contacto, el texto de bienvenida para la novia y los anuncios por audiencia. Los documentos nuevos comienzan vacíos hasta que se publican.
+- **Perfil y maleta.** Cada participante puede actualizar su nombre y su lista personal. Tras iniciar sesión en otro dispositivo, los datos se recuperan de Firestore.
+- **Mis cuentas.** En **Resumen → Cuentas del grupo**, organización registra un cargo individual, a partes iguales o por importes distintos. En **Detalle individual** puede registrar abonos, liquidar y corregir movimientos indicando el motivo. Los totales de USD, EUR y MXN se calculan por separado en unidades enteras de mínima denominación. En **Mi perfil → Mis cuentas**, cada titular consulta sus conceptos e historial. Firestore reserva las notas de organización a la administradora.
+
+## Comprobar la integración
 
 ```sh
 npm run lint
 npm test
-npm run test:pages
+npm run build
+npm run test:rules
+npm run test:browser
+npm run test:demo
 ```
 
-La última orden compila, revisa el contenido del artefacto y prueba el sitio con Chrome en un servidor estático local. Las pruebas cubren rutas directas y recargas, los tres perfiles, las imágenes y fuentes, la animación con movimiento reducido y el formulario de cuentas en móvil.
+Ejecuta las dos suites de Firebase una después de otra. Utilizan el proyecto ficticio `demo-vegas-files-test` y puertos separados de la vista previa local. Las pruebas ejercitan cuentas sin acceso, los tres roles, cambios entre sesiones de navegador, escrituras concurrentes, pagos y revelaciones. Hosting Emulator sirve la compilación privada desde la raíz y resuelve las rutas profundas mediante `index.html`.
 
-El repositorio es [Zzz-Valentina/the-vegas-files](https://github.com/Zzz-Valentina/the-vegas-files). En **Settings → Pages**, el origen es **GitHub Actions**. Un envío a `main` ejecuta `npm ci`, las comprobaciones y `npm run build`. El flujo publica únicamente `dist/` bajo `/the-vegas-files/`. Los enlaces directos tienen su propio HTML. Para revisar el resultado localmente, ejecuta `npm run build` seguido de `npm run preview`. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+## Publicación en Firebase
+
+El destino autorizado es el proyecto `the-vegas-files` en Spark. Se usan el proveedor **Correo electrónico/contraseña**, la base Firestore **(default)** en edición Standard en **Las Vegas (us-west4)** y Hosting clásico. En la configuración de la aplicación web del proyecto están los cuatro valores públicos para copiar en `.env.production.local`, siguiendo `.env.example`. Este archivo se excluye de Git. Las credenciales de administración permanecen fuera del sitio. [Planes de Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans) · [Ubicaciones](https://firebase.google.com/docs/firestore/locations)
+
+Con una sesión de Firebase CLI autorizada para ese proyecto y tras superar las pruebas, ejecuta:
+
+```sh
+npx firebase deploy --only firestore:rules --project the-vegas-files
+npx firebase deploy --only auth --project the-vegas-files
+npx firebase deploy --only hosting --project the-vegas-files
+```
+
+El paso previo de Hosting comprueba que la configuración web y el destino coinciden y vuelve a compilar. Tras cada publicación, comprueba la portada, el registro y las rutas protegidas en el dominio del proyecto. La plataforma privada empieza sin importar datos de muestra.
+
+El repositorio de código es [Zzz-Valentina/the-vegas-files](https://github.com/Zzz-Valentina/the-vegas-files). La versión anterior de Pages tiene el respaldo `respaldo-pages-pre-firebase-2026-12-01`, que identifica el commit `200b59f`. La etiqueta conserva su historial aunque cambie la rama principal.
 

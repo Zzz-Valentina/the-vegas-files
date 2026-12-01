@@ -3,6 +3,16 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.travel-editor {
+  margin-block: 0.8rem;
+}
+.travel-editor form {
+  display: grid;
+  gap: 0.75rem;
+}
+.travel-editor .access-links {
+  margin: 0;
+}
 .person-line > div,
 .welcome-copy,
 .profile-pass,

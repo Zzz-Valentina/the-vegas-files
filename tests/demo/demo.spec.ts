@@ -1,8 +1,32 @@
 import { expect, test } from '@playwright/test';
-import { pagesRoutes } from '../../scripts/pages-entries';
-const base = '/the-vegas-files/';
+const base = '/';
+const guestSections = [
+  '',
+  'perfil',
+  'cuentas',
+  'vuelos',
+  'itinerario',
+  'preparativos',
+  'sorpresas',
+  'informacion',
+];
+const adminSections = ['', 'cuentas', 'invitadas', 'vuelos', 'itinerario', 'anuncios'];
+const routes = [
+  '',
+  'acceso',
+  'registro',
+  'recuperar',
+  'cuenta-pendiente',
+  ...[...new Set([...guestSections, ...adminSections])].map((s) =>
+    ['viaje', s].filter(Boolean).join('/'),
+  ),
+  ...['invitada', 'novia'].flatMap((role) =>
+    guestSections.map((s) => ['demo', role, s].filter(Boolean).join('/')),
+  ),
+  ...adminSections.map((s) => ['demo', 'administradora', s].filter(Boolean).join('/')),
+];
 
-test('portada, enlaces directos y recargas en cada ruta compilada', async ({ page }) => {
+test('portada, enlaces directos y recargas de la demo local', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
@@ -14,7 +38,7 @@ test('portada, enlaces directos y recargas en cada ruta compilada', async ({ pag
   page.on('request', (r) => {
     if (!r.url().startsWith('http://127.0.0.1:5380' + base)) errors.push(r.url());
   });
-  for (const path of pagesRoutes) {
+  for (const path of routes) {
     const response = await page.goto(base + path);
     expect(response?.status(), path).toBe(200);
     await expect(page.locator('main h1').first(), path).toBeVisible();
