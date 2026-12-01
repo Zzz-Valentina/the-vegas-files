@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router-dom';
-import { demoEnabled, useDemo } from '../data/DemoProvider';
 import { roleNames, type Role } from '../data/trip';
 import { Icon, Spark } from './Icon';
 
@@ -26,7 +25,6 @@ export function DemoPicker({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
-  if (!demoEnabled) return null;
   return (
     <>
       <button
@@ -70,7 +68,7 @@ export function DemoPicker({
         </div>
         <h2>Elige tu pase</h2>
         <p>
-          Explora el viaje con datos ficticios. Los cambios duran hasta que recargues la página.
+          Cualquiera puede explorar los tres perfiles ficticios. Los cambios se borran al recargar.
         </p>
         <div className="role-list">
           {choices.map((c) => (
@@ -99,8 +97,7 @@ export function DemoPicker({
 export function Header() {
   const { pathname, hash } = useLocation();
   const routeMatch = useMatch('/demo/:role/*');
-  const match =
-    demoEnabled && routeMatch?.params.role && Object.hasOwn(roleNames, routeMatch.params.role);
+  const match = routeMatch?.params.role && Object.hasOwn(roleNames, routeMatch.params.role);
   return (
     <header className="top">
       <div className="top-inner">
@@ -132,7 +129,8 @@ export function Header() {
   );
 }
 export function TripNav({ mobile = false }: { mobile?: boolean }) {
-  const { role } = useDemo();
+  const match = useMatch('/demo/:role/*');
+  const role = match?.params.role;
   const base = '/demo/' + role;
   const entries =
     role === 'administradora'
@@ -176,7 +174,7 @@ export function RouteEffects() {
     const heading = document.querySelector('h1')?.textContent?.trim();
     document.title =
       pathname === '/'
-        ? 'The Vegas Files · Invitación privada'
+        ? 'The Vegas Files · Invitación al viaje'
         : (heading || 'El viaje') + ' · The Vegas Files';
   }, [pathname, hash]);
   return null;

@@ -1,0 +1,20 @@
+.person .account-email {
+  margin-block: 10px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.person-line > div,
+.welcome-copy,
+.profile-pass,
+.event-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.person label {
+  display: block;
+}
+.person button:disabled,
+.access-form button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}

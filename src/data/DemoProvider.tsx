@@ -1,19 +1,23 @@
 import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useMatch } from 'react-router-dom';
+import { GuestContext } from './GuestContext';
+import { useDemoLedger } from '../ledger/demo';
+import { eventView } from './selectors';
 import {
   initialPeople,
+  flights,
   initialEvents,
   initialNotices,
   seedChecks,
   type Role,
+  type PassStatus,
+  type Audience,
   type TripEvent,
 } from './trip';
 
-export const demoEnabled =
-  import.meta.env.VITE_DEMO_MODE === 'true' ||
-  (import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE !== 'false');
 function useDemoState() {
+  const ledger = useDemoLedger();
   const match = useMatch('/demo/:role/*');
   const role: Role =
     match?.params.role === 'administradora' || match?.params.role === 'novia'
@@ -21,9 +25,18 @@ function useDemoState() {
       : 'invitada';
   const [people, setPeople] = useState(initialPeople);
   const [events, setEvents] = useState(initialEvents);
+  const [brideEvents, setBrideEvents] = useState(initialEvents);
   const [notices, setNotices] = useState(initialNotices);
   const [byPerson, setByPerson] = useState<Record<string, string[]>>({});
-  const person = people.find((p) => p.role === role)!;
+  const candidate = people.find((p) => p.role === role && p.status === 'approved');
+  const person = candidate ?? initialPeople.find((p) => p.role === role)!;
+  function rename(name: string) {
+    const value = name.trim();
+    if (value && value.length <= 70)
+      setPeople((previous) =>
+        previous.map((p) => (p.id === person.id ? { ...p, name: value } : p)),
+      );
+  }
   const checked = byPerson[person.id] ?? seedChecks;
   function toggleTask(id: string) {
     setByPerson((previous) => {
@@ -36,18 +49,28 @@ function useDemoState() {
       };
     });
   }
-  function updateEvent(id: string, change: Partial<Pick<TripEvent, 'fields' | 'status'>>) {
-    setEvents((previous) =>
+  function updateEvent(
+    id: string,
+    change: Partial<Pick<TripEvent, 'fields' | 'status'>>,
+    audience: Audience,
+  ) {
+    const save = audience === 'novia' ? setBrideEvents : setEvents;
+    save((previous) =>
       previous.map((event) => (event.id === id ? { ...event, ...change } : event)),
     );
   }
-  function approve(id: string) {
-    setPeople((previous) => previous.map((p) => (p.id === id ? { ...p, approved: true } : p)));
+  function updatePass(id: string, status: PassStatus, role: Audience) {
+    setPeople((previous) =>
+      previous.map((p) =>
+        p.id === id && p.role !== 'administradora' ? { ...p, status, role } : p,
+      ),
+    );
   }
-  function announce(title: string, body: string) {
-    setNotices((previous) => [{ id: String(Date.now()), title, body }, ...previous]);
+  function announce(title: string, body: string, audience?: Audience) {
+    setNotices((previous) => [{ id: crypto.randomUUID(), title, body, audience }, ...previous]);
   }
   return {
+    ledger,
     role,
     person,
     people,
@@ -56,14 +79,38 @@ function useDemoState() {
     checked,
     toggleTask,
     updateEvent,
-    approve,
+    updatePass,
+    hasPass: !!candidate,
+    rename,
+    brideEvents,
     announce,
   };
 }
 const Context = createContext<ReturnType<typeof useDemoState> | null>(null);
 export function DemoProvider({ children }: { children: ReactNode }) {
   const state = useDemoState();
-  return <Context.Provider value={state}>{children}</Context.Provider>;
+  const views = (state.role === 'novia' ? state.brideEvents : state.events).flatMap((event) => {
+    const view = eventView(event, state.role);
+    return view ? [{ ...view, forBride: event.forBride }] : [];
+  });
+  return (
+    <Context.Provider value={state}>
+      <GuestContext.Provider
+        value={{
+          ...state,
+          base: '/demo/' + state.role,
+          events: views,
+          notices: state.notices.filter((n) => !n.audience || n.audience === state.role),
+          myFlights: {
+            llegada: flights.llegada[state.person.group],
+            salida: flights.salida[state.person.group],
+          },
+        }}
+      >
+        {children}
+      </GuestContext.Provider>
+    </Context.Provider>
+  );
 }
 export function useDemo() {
   const context = useContext(Context);

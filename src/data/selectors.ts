@@ -24,7 +24,7 @@ export function shortDate(date: string, weekday = false) {
   }).format(new Date(date + 'T12:00:00Z'));
 }
 // The trip takes place entirely during Pacific daylight time (UTC−07:00).
-export function nextPublic(events: TripEvent[], now = new Date()) {
+export function nextPublic<T extends EventView>(events: T[], now = new Date()) {
   return events
     .filter(
       (e) =>

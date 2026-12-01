@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { OrganizationSummary, PersonCard } from '../components/Organization';
 import { useDemo } from '../data/DemoProvider';
 import {
   fieldNames,
   flights,
-  roleNames,
   type EventField,
   type Leg,
   type Reveal,
+  type Audience,
+  type PassStatus,
 } from '../data/trip';
 import { shortDate } from '../data/selectors';
 import { Icon } from '../components/Icon';
@@ -27,71 +28,28 @@ export function AdminHome() {
     (f) => Date.parse(f.date + 'T' + f.time + ':00-07:00') >= now.getTime(),
   );
   return (
-    <>
-      <Title kicker="Pase de organizadora" title="Hola, Iris.">
-        El viaje de tu grupo, desde un solo lugar.
-      </Title>
-      <div className="admin-stats">
-        {[
-          [people.length, 'Invitadas', 'users', '/invitadas'],
-          [
-            people.filter((p) => !p.approved).length,
-            'Pendientes',
-            'clock',
-            '/invitadas?estado=pendientes',
-          ],
-          [arrivals.length, 'Próximos vuelos de llegada', 'plane', '/vuelos'],
-          [events.length, 'Actividades', 'calendar', '/itinerario'],
-        ].map(([value, label, icon, path]) => (
-          <Link key={label} to={base + path}>
-            <Icon name={String(icon)} />
-            <strong>{value}</strong>
-            <span>{label}</span>
-          </Link>
-        ))}
-      </div>
-      <div className="section-title">
-        <h2>Próximas llegadas</h2>
-        <Link to={base + '/vuelos'}>Ver vuelos</Link>
-      </div>
-      <div className="panel">
-        {arrivals.length ? (
-          arrivals.map((f) => (
-            <div className="admin-arrival" key={f.code}>
-              <strong>{f.time}</strong>
-              <span>
-                {f.from} — {f.to}
-                <small>
-                  {shortDate(f.date)} · {f.code}
-                </small>
-              </span>
-              <span>T{f.terminal}</span>
-            </div>
-          ))
-        ) : (
-          <Empty>Han terminado las llegadas programadas.</Empty>
-        )}
-      </div>
-      <div className="section-title">
-        <h2>Avisos importantes</h2>
-        <Link to={base + '/anuncios'}>Gestionar avisos</Link>
-      </div>
-      <div className="panel">
-        {notices.slice(0, 3).map((n) => (
-          <article className="notice" key={n.id}>
-            <h3>{n.title}</h3>
-            <p>{n.body}</p>
-          </article>
-        ))}
-      </div>
-    </>
+    <OrganizationSummary
+      base={base}
+      name="Iris"
+      total={people.length}
+      pendingCount={people.filter((p) => p.status === 'pending').length}
+      eventCount={events.length}
+      arrivals={arrivals}
+      notices={notices}
+    />
   );
 }
 export function AdminPeople({ pendingOnly }: { pendingOnly: boolean }) {
-  const { people, approve } = useDemo();
+  const { people, updatePass } = useDemo();
   const [pending, setPending] = useState(pendingOnly);
   const [feedback, setFeedback] = useState('');
-  const list = people.filter((p) => !pending || !p.approved);
+  const list = people.filter((p) => !pending || p.status === 'pending');
+  const labels: Record<PassStatus, string> = {
+    pending: 'Pendiente',
+    approved: 'Aprobada',
+    rejected: 'Rechazada',
+    disabled: 'Desactivada',
+  };
   return (
     <>
       <Title kicker="Panel de organización" title="Invitadas">
@@ -115,22 +73,7 @@ export function AdminPeople({ pendingOnly }: { pendingOnly: boolean }) {
       <div className="people-list">
         {list.length ? (
           list.map((p) => (
-            <article className="person" key={p.id}>
-              <div className="person-line">
-                <span className="avatar">
-                  {p.name
-                    .split(' ')
-                    .map((s) => s[0])
-                    .join('')}
-                </span>
-                <div>
-                  <h2>{p.name}</h2>
-                  <small>{roleNames[p.role]}</small>
-                </div>
-                <span className={'status ' + (p.approved ? 'ok' : 'wait')}>
-                  {p.approved ? 'Aprobada' : 'Pendiente'}
-                </span>
-              </div>
+            <PersonCard key={p.id} name={p.name} role={p.role} status={labels[p.status]}>
               <details className="person-flight">
                 <summary>
                   <Icon name="plane" size={16} />
@@ -145,11 +88,11 @@ export function AdminPeople({ pendingOnly }: { pendingOnly: boolean }) {
                   ))}
                 </div>
               </details>
-              {!p.approved && (
+              {p.status === 'pending' && (
                 <button
                   className="button soft"
                   onClick={() => {
-                    approve(p.id);
+                    if (p.role !== 'administradora') updatePass(p.id, 'approved', p.role);
                     setFeedback('Pase aprobado en la demo para ' + p.name);
                   }}
                 >
@@ -157,7 +100,45 @@ export function AdminPeople({ pendingOnly }: { pendingOnly: boolean }) {
                   Aprobar pase
                 </button>
               )}
-            </article>
+              {p.role !== 'administradora' && (
+                <details className="person-flight">
+                  <summary>Gestionar pase de muestra</summary>
+                  <label>
+                    Rol del pase
+                    <select
+                      value={p.role}
+                      onChange={(e) => updatePass(p.id, p.status, e.target.value as Audience)}
+                    >
+                      <option value="invitada">Invitada</option>
+                      <option value="novia">Novia</option>
+                    </select>
+                  </label>
+                  <div className="access-links">
+                    <button
+                      className="button soft"
+                      onClick={() => {
+                        if (p.role !== 'administradora')
+                          updatePass(
+                            p.id,
+                            p.status === 'approved'
+                              ? 'disabled'
+                              : p.status === 'pending'
+                                ? 'rejected'
+                                : 'approved',
+                            p.role,
+                          );
+                      }}
+                    >
+                      {p.status === 'approved'
+                        ? 'Desactivar'
+                        : p.status === 'pending'
+                          ? 'Rechazar'
+                          : 'Reactivar pase'}
+                    </button>
+                  </div>
+                </details>
+              )}
+            </PersonCard>
           ))
         ) : (
           <Empty>Todas las invitadas tienen su pase aprobado.</Empty>
@@ -218,14 +199,22 @@ export function AdminFlights() {
   );
 }
 export function AdminEvents() {
-  const { events, updateEvent } = useDemo();
+  const { events, brideEvents, updateEvent } = useDemo();
+  const [audience, setAudience] = useState<Audience>('invitada');
   return (
     <>
       <Title kicker="Control de revelaciones" title="El itinerario">
         Edita lo que aparece en cada pase. Cambia de perfil para comprobar el resultado.
       </Title>
+      <label className="select-label">
+        Destinatarias
+        <select value={audience} onChange={(e) => setAudience(e.target.value as Audience)}>
+          <option value="invitada">Invitadas</option>
+          <option value="novia">Novia</option>
+        </select>
+      </label>
       <div className="admin-events">
-        {events.map((e) => (
+        {(audience === 'novia' ? brideEvents : events).map((e) => (
           <article key={e.id} className="panel">
             <p className="eyebrow">
               {shortDate(e.date, true)} · {e.time}
@@ -245,18 +234,22 @@ export function AdminEvents() {
             <label className="select-label">
               Visibilidad
               <select
-                value={e.status}
+                value={audience === 'novia' && e.status === 'partial' ? 'hidden' : e.status}
                 aria-label={'Visibilidad de ' + e.title}
-                onChange={(ev) => updateEvent(e.id, { status: ev.target.value as Reveal })}
+                onChange={(ev) =>
+                  updateEvent(e.id, { status: ev.target.value as Reveal }, audience)
+                }
               >
-                {Object.entries(modes).map(([v, name]) => (
-                  <option value={v} key={v}>
-                    {name}
-                  </option>
-                ))}
+                {Object.entries(modes)
+                  .filter(([v]) => audience === 'invitada' || v !== 'partial')
+                  .map(([v, name]) => (
+                    <option value={v} key={v}>
+                      {name}
+                    </option>
+                  ))}
               </select>
             </label>
-            {e.status === 'partial' && (
+            {audience === 'invitada' && e.status === 'partial' && (
               <fieldset className="reveal-fields">
                 <legend>Pistas visibles para invitadas</legend>
                 <p>El día del plan siempre aparece en el pase de invitada.</p>
@@ -266,11 +259,15 @@ export function AdminEvents() {
                       type="checkbox"
                       checked={e.fields.includes(field)}
                       onChange={() =>
-                        updateEvent(e.id, {
-                          fields: e.fields.includes(field)
-                            ? e.fields.filter((f) => f !== field)
-                            : [...e.fields, field],
-                        })
+                        updateEvent(
+                          e.id,
+                          {
+                            fields: e.fields.includes(field)
+                              ? e.fields.filter((f) => f !== field)
+                              : [...e.fields, field],
+                          },
+                          audience,
+                        )
                       }
                     />
                     {fieldNames[field]}
@@ -286,6 +283,7 @@ export function AdminEvents() {
 }
 export function AdminNotices() {
   const { notices, announce } = useDemo();
+  const [audience, setAudience] = useState<Audience | 'todas'>('todas');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [message, setMessage] = useState('');
@@ -303,13 +301,24 @@ export function AdminNotices() {
               setMessage('Escribe un título y un mensaje antes de añadir el aviso.');
               return;
             }
-            announce(title.trim(), body.trim());
+            announce(title.trim(), body.trim(), audience === 'todas' ? undefined : audience);
             setTitle('');
             setBody('');
             setMessage('Aviso añadido al tablón de la demo.');
           }}
         >
           <h2>Nuevo aviso</h2>
+          <label>
+            Destinatarias
+            <select
+              value={audience}
+              onChange={(e) => setAudience(e.target.value as typeof audience)}
+            >
+              <option value="todas">Todo el grupo</option>
+              <option value="invitada">Invitadas</option>
+              <option value="novia">Novia</option>
+            </select>
+          </label>
           <label>
             Título
             <input

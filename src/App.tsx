@@ -1,10 +1,11 @@
-import { Link, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Header, RouteEffects, TripNav } from './components/Chrome';
 import { Icon } from './components/Icon';
-import { demoEnabled } from './data/DemoProvider';
+import { useDemo } from './data/DemoProvider';
 import { roleNames, type Role } from './data/trip';
 import { Landing } from './pages/Landing';
 import { Access } from './pages/Access';
+import { DemoLedgerPage } from './ledger/DemoLedgerPage';
 import {
   GuestHome,
   Info,
@@ -29,10 +30,17 @@ function MissingContent() {
     </section>
   );
 }
+function TravelLink() {
+  const { section } = useParams();
+  const { search, hash } = useLocation();
+  const pass = section === 'invitadas' || section === 'anuncios' ? 'administradora' : 'invitada';
+  return <Navigate replace to={'/demo/' + pass + (section ? '/' + section : '') + search + hash} />;
+}
 function DemoScreen() {
+  const { hasPass } = useDemo();
   const { role, section } = useParams();
   const { search } = useLocation();
-  if (!demoEnabled || !role || !Object.hasOwn(roleNames, role))
+  if (!role || !Object.hasOwn(roleNames, role))
     return (
       <main id="contenido" tabIndex={-1}>
         <MissingContent />
@@ -41,6 +49,9 @@ function DemoScreen() {
   const admin = role === 'administradora';
   let content;
   switch (section) {
+    case 'cuentas':
+      content = <DemoLedgerPage />;
+      break;
     case undefined:
       content = admin ? <AdminHome /> : <GuestHome />;
       break;
@@ -82,7 +93,14 @@ function DemoScreen() {
           <Icon name="next" size={12} />
           <span>{roleNames[role as Role]} · Demo</span>
         </div>
-        {content || <MissingContent />}
+        {!hasPass ? (
+          <section className="panel">
+            <h1>Pase de muestra inactivo</h1>
+            <p>Puedes reactivarlo desde Invitadas en el perfil de administradora.</p>
+          </section>
+        ) : (
+          content || <MissingContent />
+        )}
       </main>
       <TripNav mobile />
     </>
@@ -98,6 +116,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/acceso" element={<Access key="login" mode="login" />} />
+        <Route path="/recuperar" element={<Access key="reset" mode="reset" />} />
+        <Route path="/viaje/:section?" element={<TravelLink />} />
         <Route path="/registro" element={<Access key="register" mode="register" />} />
         <Route path="/cuenta-pendiente" element={<Access key="pending" mode="pending" />} />
         <Route path="/demo/:role/:section?" element={<DemoScreen />} />

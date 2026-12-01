@@ -1,7 +1,7 @@
+import { art } from '../data/assets';
 import { Link } from 'react-router-dom';
 import { DemoPicker, Footer } from '../components/Chrome';
 import { Icon, Spark } from '../components/Icon';
-import { demoEnabled } from '../data/DemoProvider';
 
 const files = [
   {
@@ -35,9 +35,9 @@ export function Landing() {
       <main id="contenido" tabIndex={-1} className="landing">
         <section className="hero" aria-labelledby="cover-title">
           <picture className="hero-art">
-            <source media="(max-width: 640px)" srcSet="/art/strip-mobile.webp" />
+            <source media="(max-width: 640px)" srcSet={art('strip-mobile.webp')} />
             <img
-              src="/art/strip-sunset.webp"
+              src={art('strip-sunset.webp')}
               alt="Ilustración del Strip de Las Vegas al atardecer con palmeras y un gran letrero de carretera"
               fetchPriority="high"
             />
@@ -46,7 +46,7 @@ export function Landing() {
           <div className="hero-inner">
             <div className="hero-copy">
               <div className="cover-tag">
-                <span /> Invitación privada
+                <span /> Invitación al viaje
               </div>
               <h1 id="cover-title" aria-label="The Vegas Files">
                 <span>THE VEGAS</span>
@@ -110,14 +110,10 @@ export function Landing() {
           </div>
           <div className="postcard-grid">
             {files.map((f) => (
-              <Link
-                key={f.img}
-                to={demoEnabled ? '/demo/invitada' + f.path : '/acceso'}
-                className="postcard"
-              >
+              <Link key={f.img} to={'/demo/invitada' + f.path} className="postcard">
                 <div className="postcard-img">
                   <img
-                    src={'/art/' + f.img + '.webp'}
+                    src={art(f.img + '.webp')}
                     loading="lazy"
                     alt={f.alt}
                     width="724"

@@ -1,11 +1,15 @@
 {
   "name": "the-vegas-files",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build --mode demo",
+    "dev:demo": "vite",
+    "dev:local": "vite",
+    "test:browser": "npm run test:pages",
+    "test:pages": "npm run build -- --outDir dist-pages && node scripts/check-pages.mjs dist-pages && playwright test --config playwright.pages.config.ts",
+    "build": "tsc --noEmit && vite build",
     "build:release": "tsc --noEmit && vite build --mode production",
     "preview": "vite preview",
     "lint": "eslint src tests",
@@ -20,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.30.0",
+    "@playwright/test": "^1.55.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^5.0.0",

@@ -110,23 +110,25 @@ export const initialEvents: TripEvent[] = [
     fields: [],
   },
 ];
+export type PassStatus = 'pending' | 'approved' | 'rejected' | 'disabled';
+export type Audience = 'invitada' | 'novia';
 export interface Person {
   id: string;
   name: string;
   role: Role;
-  approved: boolean;
+  status: PassStatus;
   group: number;
 }
 export const initialPeople: Person[] = [
-  { id: 'luna', name: 'Luna Vega', role: 'invitada', approved: true, group: 0 },
-  { id: 'alma', name: 'Alma Sol', role: 'novia', approved: true, group: 1 },
-  { id: 'iris', name: 'Iris Mar', role: 'administradora', approved: true, group: 0 },
-  { id: 'nora', name: 'Nora Luz', role: 'invitada', approved: true, group: 1 },
-  { id: 'mara', name: 'Mara Vela', role: 'invitada', approved: true, group: 2 },
-  { id: 'vera', name: 'Vera Río', role: 'invitada', approved: true, group: 2 },
-  { id: 'ines', name: 'Inés Cima', role: 'invitada', approved: true, group: 1 },
-  { id: 'lia', name: 'Lía Coral', role: 'invitada', approved: false, group: 2 },
-  { id: 'cleo', name: 'Cleo Alba', role: 'invitada', approved: false, group: 0 },
+  { id: 'luna', name: 'Luna Vega', role: 'invitada', status: 'approved', group: 0 },
+  { id: 'alma', name: 'Alma Sol', role: 'novia', status: 'approved', group: 1 },
+  { id: 'iris', name: 'Iris Mar', role: 'administradora', status: 'approved', group: 0 },
+  { id: 'nora', name: 'Nora Luz', role: 'invitada', status: 'approved', group: 1 },
+  { id: 'mara', name: 'Mara Vela', role: 'invitada', status: 'approved', group: 2 },
+  { id: 'vera', name: 'Vera Río', role: 'invitada', status: 'approved', group: 2 },
+  { id: 'ines', name: 'Inés Cima', role: 'invitada', status: 'approved', group: 1 },
+  { id: 'lia', name: 'Lía Coral', role: 'invitada', status: 'pending', group: 2 },
+  { id: 'cleo', name: 'Cleo Alba', role: 'invitada', status: 'pending', group: 0 },
 ];
 export type Leg = 'llegada' | 'salida';
 export interface Flight {
@@ -236,6 +238,7 @@ export const categories = [
 ] as const;
 export const seedChecks = ['0-0', '0-2', '1-1', '2-0'];
 export interface Notice {
+  audience?: Audience;
   id: string;
   title: string;
   body: string;

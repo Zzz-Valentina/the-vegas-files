@@ -1,0 +1,138 @@
+.ledger {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.ledger > .backlink {
+  margin-bottom: 4px;
+}
+.ledger > .panel,
+.ledger-form,
+.ledger-charges,
+.ledger-history,
+.ledger-person {
+  margin-block: 16px;
+}
+.ledger .panel,
+.ledger-choices label {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ledger-form,
+.ledger-charges {
+  display: grid;
+  gap: 14px;
+}
+.ledger-form fieldset {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+.ledger-form legend,
+.ledger-person {
+  font-weight: 700;
+}
+.ledger-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 4px;
+}
+.ledger-choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.94rem;
+}
+.ledger-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ledger-form small,
+.ledger-muted,
+.ledger-counts,
+.ledger-line p {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.ledger-counts {
+  margin: 14px 0;
+}
+.ledger-totals > div {
+  display: flex;
+  gap: 12px 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.ledger-totals > div > b {
+  font: 700 0.88rem var(--mono);
+  color: var(--rose);
+}
+.ledger-totals span {
+  font-size: 0.9rem;
+}
+.ledger-totals strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.ledger-split {
+  margin: 10px 0;
+}
+.ledger-split p,
+.ledger-heading,
+.ledger-buttons {
+  display: flex;
+  gap: 8px 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ledger-heading {
+  justify-content: space-between;
+}
+.ledger-heading h3 {
+  margin: 0;
+}
+.ledger-split p {
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 0.92rem;
+}
+.ledger-split b {
+  font-variant-numeric: tabular-nums;
+}
+.ledger-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 44px;
+  color: var(--rose);
+  font-weight: 700;
+}
+.ledger-person {
+  display: block;
+}
+.ledger-line {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.ledger-history summary {
+  font-weight: 700;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.ledger .note {
+  display: block;
+  margin: 10px 0;
+}
+.ledger-form input,
+.ledger select,
+.ledger textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.ledger-subtitle {
+  margin: 24px 0 10px;
+}

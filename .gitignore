@@ -1,7 +1,12 @@
 node_modules/
 dist/
+dist-pages/
+test-results-pages/
 .env*
-!.env.example
-!.env.demo
 *.local
 *.log
+test-results/
+playwright-report/
+*serviceAccount*.json
+service-account*.json
+*.pem
