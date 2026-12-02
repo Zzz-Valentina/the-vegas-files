@@ -2,9 +2,11 @@ import {
   collection,
   doc,
   onSnapshot,
+  query,
   runTransaction,
   serverTimestamp,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { firebaseServices } from './client';
@@ -81,22 +83,30 @@ export function watchOwn(
     fail,
   );
 }
-export function watchRoster(receive: (people: Account[]) => void, fail: () => void) {
+export function watchRoster(
+  receive: (people: Account[], confirmed: boolean) => void,
+  fail: () => void,
+  approvedRole?: Exclude<Role, 'administradora'>,
+) {
+  const accounts = collection(firebaseServices().db, 'accounts');
   const unavailable = () => {
-    receive([]);
+    receive([], false);
     fail();
   };
   return onSnapshot(
-    collection(firebaseServices().db, 'accounts'),
+    approvedRole
+      ? query(accounts, where('role', '==', approvedRole), where('status', '==', 'approved'))
+      : accounts,
     { includeMetadataChanges: true },
     (snap) => {
-      if (snap.metadata.fromCache) return receive([]);
+      if (snap.metadata.fromCache) return receive([], false);
       if (snap.metadata.hasPendingWrites) return;
       try {
         receive(
           snap.docs
             .map((d) => accountFrom(d.id, d.data()))
             .sort((a, b) => a.name.localeCompare(b.name, 'es')),
+          true,
         );
       } catch {
         unavailable();

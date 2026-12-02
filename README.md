@@ -25,9 +25,11 @@ La aplicación solo permite que una persona verificada cree su propio pase pendi
 
 ## Gestionar el viaje desde el móvil
 
-- **Vuelos.** Cada participante guarda o modifica sus vuelos de llegada y salida en **Mis vuelos**. La administradora puede gestionarlos desde **Vuelos**.
+- **Vuelos.** Cada participante guarda o modifica su llegada y su salida en **Mi perfil → Mis vuelos**. La organizadora los gestiona en **Más → Vuelos** o desde el acceso rápido de **Resumen**.
 - **Itinerario y revelaciones.** Organización crea y edita el original, conserva sus notas internas y elige qué publicar para invitadas o para la novia. Firestore guarda el original y las copias publicadas en documentos distintos. Al editar un original, revisa y guarda la publicación de cada audiencia.
-- **Hotel y avisos.** En **Avisos**, organización edita el alojamiento y el contacto, el texto de bienvenida para la novia y los anuncios por audiencia. Los documentos nuevos comienzan vacíos hasta que se publican.
+- **Hotel y avisos.** En **Más → Información del viaje** se editan el alojamiento y los contactos. En **Más → Avisos** se publican anuncios por audiencia. Las participantes los consultan desde **Inicio → Información importante**.
+- **Solo para la novia.** En **Más → Solo para la novia**, prepara la pista y la carta por separado. **Guardar borrador** conserva el texto en el archivo privado de organización. **Publicar para la novia** actualiza su pase y **Retirar publicación** permite seguir editando el texto.
+- **Vista de usuaria.** En el panel elige **Invitada** o **Novia**. Puedes consultar el itinerario de la audiencia y seleccionar un pase aprobado para revisar sus datos individuales en modo de solo lectura. El botón **Volver a mi panel** cierra la vista previa.
 - **Perfil y maleta.** Cada participante puede actualizar su nombre y su lista personal. Tras iniciar sesión en otro dispositivo, los datos se recuperan de Firestore.
 - **Mis cuentas.** En **Resumen → Cuentas del grupo**, organización registra un cargo individual, a partes iguales o por importes distintos. En **Detalle individual** puede registrar abonos, liquidar y corregir movimientos indicando el motivo. Los totales de USD, EUR y MXN se calculan por separado en unidades enteras de mínima denominación. En **Mi perfil → Mis cuentas**, cada titular consulta sus conceptos e historial. Firestore reserva las notas de organización a la administradora.
 

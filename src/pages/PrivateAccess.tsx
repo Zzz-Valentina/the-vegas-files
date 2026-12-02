@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -61,13 +61,8 @@ export function SignOutButton() {
   const { run, busy, feedback } = useAction();
   return (
     <>
-      <button
-        className="demo-trigger outline"
-        aria-label="Salir y cerrar sesión"
-        disabled={busy}
-        onClick={() => void run(endSession)}
-      >
-        Salir
+      <button className="demo-trigger outline" disabled={busy} onClick={() => void run(endSession)}>
+        Cerrar sesión
       </button>
       {feedback}
     </>
@@ -75,6 +70,7 @@ export function SignOutButton() {
 }
 export function PrivateAccess({ mode }: { mode: 'register' | 'login' | 'reset' }) {
   const session = useSession();
+  const { state } = useLocation();
   const { busy, run, feedback } = useAction();
   const register = mode === 'register',
     reset = mode === 'reset';
@@ -84,7 +80,13 @@ export function PrivateAccess({ mode }: { mode: 'register' | 'login' | 'reset' }
         <p role="status">Comprobando la sesión…</p>
       </AccessFrame>
     );
-  if (session.user && !reset) return <Navigate replace to="/viaje" />;
+  if (session.user && !reset) {
+    const from =
+      typeof state?.from === 'string' && /^\/(?:viaje|vista)(?:\/|\?|$)/.test(state.from)
+        ? state.from
+        : '/viaje';
+    return <Navigate replace to={from} />;
+  }
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -189,8 +191,10 @@ export function PrivateAccess({ mode }: { mode: 'register' | 'login' | 'reset' }
 }
 export function AccountGate() {
   const { phase, user, account } = useSession();
+  const { pathname, search, hash } = useLocation();
   const { run, busy, feedback } = useAction();
-  if (phase === 'anonymous' || phase === 'setup') return <Navigate to="/acceso" replace />;
+  if (phase === 'anonymous' || phase === 'setup')
+    return <Navigate to="/acceso" replace state={{ from: pathname + search + hash }} />;
   if (phase === 'ready' && account?.status === 'approved') return <Navigate to="/viaje" replace />;
   const titles = {
     pending: 'Cuenta pendiente',

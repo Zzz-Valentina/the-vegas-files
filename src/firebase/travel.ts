@@ -14,11 +14,12 @@ import {
 } from 'firebase/firestore';
 import type { EventField, Flight, Leg, Notice } from '../data/trip';
 import type { EventView } from '../data/selectors';
+import { ticketLink, zone } from '../data/selectors';
 import type { BrideWelcome, Hotel } from '../data/GuestContext';
 import { firebaseServices } from './client';
 export type Audience = 'invitada' | 'novia';
 export type GroupFlight = { uid: string; leg: Leg; flight: Flight };
-export const eventFields: EventField[] = ['time', 'title', 'place', 'dress', 'description'];
+export const eventFields: EventField[] = ['time', 'title', 'place', 'dress', 'description', 'ticketUrl'];
 export type EventDraft = Record<'date' | EventField | 'internalNotes', string>;
 export type OriginalEvent = EventView & { internalNotes?: string };
 export type PublishedNotice = Notice & { publishedAt: number };
@@ -63,6 +64,8 @@ function eventFrom(snap: QueryDocumentSnapshot): EventView {
     status: d.status === 'partial' ? 'partial' : 'visible',
   };
   for (const field of eventFields) if (typeof d[field] === 'string') result[field] = d[field];
+  if (d.kind === 'arrival') result.kind = 'arrival';
+  if (d.timeZone === zone) result.timeZone = zone;
   return result;
 }
 function flightFrom(snap: QueryDocumentSnapshot): GroupFlight {
@@ -190,8 +193,6 @@ async function saveVersion<T extends object>(
   });
 }
 export const saveHotel = (next: Hotel, prev?: Hotel) => saveVersion(hotelRef(), next, prev);
-export const saveWelcome = (next: BrideWelcome, prev?: BrideWelcome) =>
-  saveVersion(welcomeRef(), next, prev);
 export const saveFlight = (uid: string, leg: Leg, next: Flight, prev?: Flight) =>
   saveVersion(doc(firebaseServices().db, 'travelers', uid, 'flights', leg), next, prev);
 export function originalDraft(event: OriginalEvent): EventDraft {
@@ -202,14 +203,17 @@ export function originalDraft(event: OriginalEvent): EventDraft {
     place: event.place ?? '',
     dress: event.dress ?? '',
     description: event.description ?? '',
+    ticketUrl: event.ticketUrl ?? '',
     internalNotes: event.internalNotes ?? '',
   };
 }
 export function saveOriginal(next: EventDraft, original?: OriginalEvent) {
+  if (next.ticketUrl && !ticketLink(next.ticketUrl)) throw Error('Usa un enlace HTTPS válido para los boletos.');
   const originals = collection(firebaseServices().db, 'secretEvents');
+  const updated = { ...next, timeZone: zone };
   return saveVersion(
     original ? doc(originals, original.id) : doc(originals),
-    next,
+    updated,
     original ? originalDraft(original) : undefined,
   );
 }
@@ -258,7 +262,8 @@ export function removeNotice(audience: Audience, previous: Notice) {
 export function publish(
   audience: Audience,
   event: OriginalEvent,
-  fields: EventField[] | null,
+  mode: EventView['status'],
+  fields: EventField[],
   current?: EventView,
 ) {
   const db = firebaseServices().db;
@@ -274,20 +279,25 @@ export function publish(
     if (
       published.exists() !== !!current ||
       (current &&
-        ['date', 'status', ...eventFields].some(
+        ['date', 'status', 'kind', 'timeZone', ...eventFields].some(
           (k) => published.get(k) !== current[k as keyof EventView],
         ))
     )
       throw Error(stale);
-    if (!fields) {
+    if (mode === 'hidden') {
       if (published.exists()) tx.delete(target);
       return;
     }
     const selected: Record<string, string> = {
       date: event.date,
-      status: fields.length === eventFields.length ? 'visible' : 'partial',
+      status: mode,
     };
-    for (const field of fields) selected[field] = original.get(field) ?? '';
+    for (const field of mode === 'visible' ? eventFields : fields) {
+      const value = original.get(field) ?? '';
+      if (value || (field !== 'time' && field !== 'ticketUrl')) selected[field] = value;
+    }
+    if (selected.time && original.get('timeZone') === zone) selected.timeZone = zone;
+    if (selected.status === 'visible' && original.get('kind') === 'arrival') selected.kind = 'arrival';
     tx.set(target, selected);
   });
 }

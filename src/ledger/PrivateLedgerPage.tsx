@@ -6,6 +6,7 @@ import { GroupLedger, PersonalLedger } from './LedgerPage';
 interface LedgerProps {
   account: Account;
   people?: Account[];
+  base?: string;
 }
 export function PrivateLedgerPage(props: LedgerProps) {
   if (props.account.status !== 'approved') return null;
@@ -15,6 +16,7 @@ export function PrivateLedgerPage(props: LedgerProps) {
 function AccountLedger({
   account,
   people = [],
+  base = '/viaje',
 }: LedgerProps) {
   const [records, setRecords] = useState<LedgerRecord[] | null>(null),
     [notes, setNotes] = useState<Record<string, string>>({}),
@@ -36,7 +38,7 @@ function AccountLedger({
       </p>
     );
   if (!records) return <p role="status">Consultando los movimientos…</p>;
-  if (!admin) return <PersonalLedger base="/viaje" records={records} />;
+  if (!admin) return <PersonalLedger base={base} records={records} />;
   return (
     <GroupLedger
       base="/viaje"

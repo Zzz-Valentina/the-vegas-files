@@ -10,7 +10,7 @@ import './styles/base.css';
 import './styles/cover.css';
 import './styles/trip.css';
 import { demoEnabled } from './data/environment';
-const App = lazy(() => (demoEnabled ? import('./DemoApp') : import('./PublicApp')));
+const App = lazy(() => (demoEnabled ? import('./DemoApp') : import('./PrivateApp')));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

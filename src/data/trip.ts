@@ -1,17 +1,19 @@
 export type Role = 'invitada' | 'novia' | 'administradora';
+export const plannedParticipants = 8;
 export const roleNames: Record<Role, string> = {
   invitada: 'Invitada',
   novia: 'Novia',
   administradora: 'Administradora',
 };
 export type Reveal = 'visible' | 'partial' | 'hidden';
-export type EventField = 'time' | 'title' | 'place' | 'dress' | 'description';
+export type EventField = 'time' | 'title' | 'place' | 'dress' | 'description' | 'ticketUrl';
 export const fieldNames: Record<EventField, string> = {
   time: 'Hora',
   title: 'Nombre',
   place: 'Lugar',
   dress: 'Vestimenta',
   description: 'Descripción',
+  ticketUrl: 'Enlace a los boletos',
 };
 export interface TripEvent {
   id: string;
@@ -23,6 +25,8 @@ export interface TripEvent {
   description: string;
   status: Reveal;
   fields: EventField[];
+  ticketUrl?: string;
+  kind?: 'arrival';
   forBride?: boolean;
 }
 export const days = ['2027-03-25', '2027-03-26', '2027-03-27', '2027-03-28', '2027-03-29'];
@@ -30,12 +34,12 @@ export const initialEvents: TripEvent[] = [
   {
     id: 'arrival',
     date: days[0],
-    time: '16:30',
-    title: 'Encuentro en el lobby',
-    place: 'Hotel Cielo · Recepción',
-    dress: 'Cómoda para viajar',
-    description:
-      'Dejamos las maletas, repartimos las llaves y nos encontramos las nueve por primera vez.',
+    kind: 'arrival',
+    time: '',
+    title: 'Llegada a Las Vegas',
+    place: '',
+    dress: '',
+    description: '',
     status: 'visible',
     fields: [],
   },
@@ -128,7 +132,6 @@ export const initialPeople: Person[] = [
   { id: 'vera', name: 'Vera Río', role: 'invitada', status: 'approved', group: 2 },
   { id: 'ines', name: 'Inés Cima', role: 'invitada', status: 'approved', group: 1 },
   { id: 'lia', name: 'Lía Coral', role: 'invitada', status: 'pending', group: 2 },
-  { id: 'cleo', name: 'Cleo Alba', role: 'invitada', status: 'pending', group: 0 },
 ];
 export type Leg = 'llegada' | 'salida';
 export interface Flight {

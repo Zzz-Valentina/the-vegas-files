@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { GuestContext, type Hotel, type BrideWelcome } from '../data/GuestContext';
 import type { EventView } from '../data/selectors';
-import type { Notice } from '../data/trip';
+import { roleNames, type Notice } from '../data/trip';
 import { rename, type Account } from './accounts';
 import {
   watchEvents,
@@ -16,7 +16,17 @@ import {
   type Audience,
 } from './travel';
 
-export function PrivateGuest({ account, children }: { account: Account; children: ReactNode }) {
+type GuestSource =
+  | { account: Account; preview?: never }
+  | { account?: Account; preview: { audience: Audience; base: string } };
+
+export function PrivateGuest({
+  account,
+  preview,
+  children,
+}: GuestSource & { children: ReactNode }) {
+  const audience = preview ? preview.audience : (account.role as Audience);
+  const uid = account?.id;
   const [events, setEvents] = useState<EventView[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [flights, setFlights] = useState<GroupFlight[]>([]);
@@ -31,29 +41,27 @@ export function PrivateGuest({ account, children }: { account: Account; children
       setError(
         'No se han podido consultar todos los datos del pase. Revisa la conexión y vuelve a abrirlo.',
       );
-    const audience = account.role as Audience;
     const stops = [
       watchEvents(audience, setEvents, fail),
       watchNotices(audience, setNotices, fail),
-      watchFlights(account.id, setFlights, fail),
-      watchPacking(account.id, setChecked, fail),
+      ...(uid ? [watchFlights(uid, setFlights, fail), watchPacking(uid, setChecked, fail)] : []),
       watchHotel(setHotel, fail),
-      ...(account.role === 'novia' ? [watchWelcome(setWelcome, fail)] : []),
+      ...(audience === 'novia' ? [watchWelcome(setWelcome, fail)] : []),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [account.id, account.role]);
+  }, [uid, audience]);
   const displayed = new Set(checked);
   for (const [id, value] of Object.entries(pending)) {
     if (value) displayed.add(id);
     else displayed.delete(id);
   }
   async function toggleTask(id: string) {
-    if (Object.hasOwn(pending, id)) return;
+    if (!uid || preview || Object.hasOwn(pending, id)) return;
     const desired = !displayed.has(id);
     setPending((previous) => ({ ...previous, [id]: desired }));
     setPackingStatus('Guardando la maleta…');
     try {
-      await setPacked(account.id, id, desired);
+      await setPacked(uid, id, desired);
       setChecked((previous) =>
         desired ? [...new Set([...previous, id])] : previous.filter((v) => v !== id),
       );
@@ -72,17 +80,21 @@ export function PrivateGuest({ account, children }: { account: Account; children
   return (
     <GuestContext.Provider
       value={{
-        person: account,
-        role: account.role,
-        base: '/viaje',
+        person: account ?? { id: '', name: roleNames[audience] },
+        role: audience,
+        base: preview?.base ?? '/viaje',
+        preview: !!preview,
         checked: [...displayed],
         notices,
         hotel,
-        welcome: account.role === 'novia' ? welcome : undefined,
-        saveFlight: (leg, next, previous) => saveFlight(account.id, leg, next, previous),
-        events: events.map((e) => ({ ...e, forBride: account.role === 'novia' })),
+        welcome: audience === 'novia' ? welcome : undefined,
+        saveFlight:
+          !preview && uid
+            ? (leg, next, previous) => saveFlight(uid, leg, next, previous)
+            : undefined,
+        events: events.map((e) => ({ ...e, forBride: audience === 'novia' })),
         myFlights: Object.fromEntries(flights.map((f) => [f.leg, f.flight])),
-        toggleTask,
+        toggleTask: preview ? undefined : toggleTask,
         packingStatus,
         savingTasks: Object.keys(pending),
       }}

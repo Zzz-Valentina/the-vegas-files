@@ -5,7 +5,7 @@ export interface TextField<T> {
   name: keyof T & string;
   label: string;
   required?: boolean;
-  type?: 'date' | 'time' | 'textarea';
+  type?: 'date' | 'time' | 'textarea' | 'url';
   limit?: number;
   min?: string;
   max?: string;

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { demoEnabled } from '../data/environment';
-import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { roleNames, type Role } from '../data/trip';
 import { Icon, Spark } from './Icon';
 
-export function Brand() {
+export function Brand({ home = '/' }: { home?: string }) {
   return (
-    <Link className="brand" to="/" aria-label="The Vegas Files, portada">
+    <Link
+      className="brand"
+      to={home}
+      aria-label={home === '/' ? 'The Vegas Files, portada' : 'The Vegas Files, inicio'}
+    >
       <Spark size={35} />
       <span>THE VEGAS FILES</span>
     </Link>
@@ -96,7 +100,13 @@ export function DemoPicker({
     </>
   );
 }
-export function Header({ privateRole, action }: { privateRole?: Role; action?: ReactNode } = {}) {
+type Navigation = { privateRole?: Role; base?: string };
+export function Header({
+  privateRole,
+  base,
+  checking,
+  action,
+}: Navigation & { checking?: boolean; action?: ReactNode } = {}) {
   const { pathname, hash } = useLocation();
   const routeMatch = useMatch('/demo/:role/*');
   const match =
@@ -104,12 +114,12 @@ export function Header({ privateRole, action }: { privateRole?: Role; action?: R
   return (
     <header className="top">
       <div className="top-inner">
-        <Brand />
+        <Brand home={base ?? (match ? '/demo/' + routeMatch?.params.role : '/')} />
         {match || privateRole ? (
           <div className="inside-nav">
-            <TripNav privateRole={privateRole} />
+            <TripNav privateRole={privateRole} base={base} />
           </div>
-        ) : (
+        ) : checking ? null : (
           <nav className="cover-nav" aria-label="Secciones de la portada">
             {[
               ['Portada', ''],
@@ -131,19 +141,33 @@ export function Header({ privateRole, action }: { privateRole?: Role; action?: R
     </header>
   );
 }
-export function TripNav({ mobile = false, privateRole }: { mobile?: boolean; privateRole?: Role }) {
+export function TripNav({
+  mobile = false,
+  privateRole,
+  base: contextBase,
+}: Navigation & { mobile?: boolean }) {
+  const { pathname } = useLocation();
   const match = useMatch('/demo/:role/*');
   const role = privateRole ?? match?.params.role;
-  const base = privateRole ? '/viaje' : '/demo/' + role;
+  const base = contextBase ?? (privateRole ? '/viaje' : '/demo/' + role);
+  const section = pathname.replace(/\/$/, '').slice(base.length);
   const entries =
     role === 'administradora'
-      ? [
-          ['Resumen', '', 'grid'],
-          ['Invitadas', '/invitadas', 'users'],
-          ['Vuelos', '/vuelos', 'plane'],
-          ['Itinerario', '/itinerario', 'calendar'],
-          ['Avisos', '/anuncios', 'bell'],
-        ]
+      ? privateRole
+        ? [
+            ['Resumen', '', 'grid'],
+            ['Itinerario', '/itinerario', 'calendar'],
+            ['Invitadas', '/invitadas', 'users'],
+            ['Cuentas', '/cuentas', 'file'],
+            ['Más', '/mas', 'layers'],
+          ]
+        : [
+            ['Resumen', '', 'grid'],
+            ['Invitadas', '/invitadas', 'users'],
+            ['Vuelos', '/vuelos', 'plane'],
+            ['Itinerario', '/itinerario', 'calendar'],
+            ['Avisos', '/anuncios', 'bell'],
+          ]
       : [
           ['Inicio', '', 'home'],
           ['Itinerario', '/itinerario', 'calendar'],
@@ -155,12 +179,31 @@ export function TripNav({ mobile = false, privateRole }: { mobile?: boolean; pri
       aria-label={mobile ? 'Navegación inferior' : 'Navegación del viaje'}
       className={mobile ? 'bottom-nav' : 'trip-nav'}
     >
-      {entries.map(([label, path, icon]) => (
-        <NavLink end key={path} to={base + path}>
-          {mobile && <Icon name={icon} size={20} />}
-          <span>{label}</span>
-        </NavLink>
-      ))}
+      {entries.map(([label, path, icon]) => {
+        const active =
+          pathname !== '/' &&
+          (section === path ||
+            (role === 'administradora' &&
+              path === '/mas' &&
+              ['/vuelos', '/anuncios', '/informacion', '/solo-novia'].includes(section)) ||
+            (role !== 'administradora' &&
+              path === '/perfil' &&
+              ['/vuelos', '/cuentas'].includes(section)) ||
+            (role !== 'administradora' &&
+              path === '' &&
+              ['/sorpresas', '/informacion'].includes(section)));
+        return (
+          <Link
+            key={path}
+            to={base + path}
+            className={active ? 'active' : undefined}
+            aria-current={active ? 'page' : undefined}
+          >
+            {mobile && <Icon name={icon} size={20} />}
+            <span>{label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -182,11 +225,11 @@ export function RouteEffects() {
   }, [pathname, hash]);
   return null;
 }
-export function Footer() {
+export function Footer({ home }: { home?: string }) {
   return (
     <footer className="footer">
       <div className="footer-inner">
-        <Brand />
+        <Brand home={home} />
         <span>
           Las Vegas, Nevada <i /> Marzo de 2027
         </span>

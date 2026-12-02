@@ -1,0 +1,196 @@
+.agenda-days {
+  border-top: 1px solid var(--line);
+}
+.agenda-day {
+  display: grid;
+  grid-template-columns: clamp(52px, 12vw, 104px) minmax(0, 1fr);
+  gap: clamp(10px, 2.5vw, 30px);
+  padding: clamp(14px, 2vw, 21px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.agenda-day-date time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 5px;
+}
+.agenda-day-date span {
+  font: 700 clamp(0.59rem, 1.4vw, 0.75rem) / 1.2 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.agenda-day-date strong {
+  font: italic 800 clamp(2.4rem, 5vw, 3.9rem) / 0.98 var(--headline);
+  color: var(--ink);
+}
+.agenda-entries {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.agenda-entries .event-card {
+  margin: 0;
+}
+.agenda-event {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  border: 1px solid #cbb9c6;
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: #e6deea;
+}
+.agenda-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  background: linear-gradient(108deg, #f8e9df 8%, #efd8e2 65%, #d7d9ed 100%);
+  pointer-events: none;
+}
+.agenda-event[data-reveal='waiting'] .agenda-art {
+  filter: grayscale(1);
+}
+.agenda-event[data-reveal='shown'] .agenda-art {
+  animation: agenda-color 780ms ease-out both;
+}
+@keyframes agenda-color {
+  from {
+    filter: grayscale(1);
+  }
+  to {
+    filter: grayscale(0);
+  }
+}
+.agenda-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-self: center;
+  padding: clamp(19px, 3vw, 33px);
+}
+.agenda-copy .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #773c61;
+}
+.trip-main .agenda-copy h3 {
+  margin: 8px 0;
+  font: italic 800 clamp(2rem, 4vw, 3.6rem) / 0.99 var(--headline);
+  letter-spacing: -0.025em;
+}
+.agenda-event-date {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.agenda-time,
+.agenda-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.86rem;
+}
+.agenda-time time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.agenda-description {
+  margin-top: 8px;
+  max-width: 60ch;
+}
+.agenda-arrival {
+  min-height: 155px;
+  color: var(--cream);
+  border-color: #443348;
+}
+.agenda-arrival .agenda-art {
+  background: #31273f;
+}
+.agenda-arrival .agenda-art img {
+  position: absolute;
+  right: 0;
+  width: 75%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 53%;
+}
+.agenda-arrival .agenda-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, #2f253c 19%, #30233be8 45%, #30233b4d 76%, transparent);
+}
+.agenda-arrival .agenda-copy {
+  max-width: 73%;
+}
+.agenda-arrival .eyebrow {
+  color: #ffd1de;
+}
+.agenda-admission {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 18px clamp(15px, 2.8vw, 34px);
+  border-left: 2px dashed #b49ba9;
+  color: #71405f;
+}
+.agenda-admission .button {
+  white-space: nowrap;
+  gap: 10px;
+}
+.agenda-sealed {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px clamp(16px, 2.8vw, 30px);
+  border: 1px dashed #c3bdc2;
+  border-radius: 10px;
+  color: #47434a;
+  background: repeating-linear-gradient(130deg, #ebe8e9 0 8px, #e8e5e6 8px 9px);
+}
+.agenda-lock {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  color: #ffb1cb;
+  background: #4a3e48;
+  border-radius: 50%;
+}
+.agenda-sealed p {
+  font: 700 1.4rem/1.1 var(--headline);
+}
+@media (max-width: 620px) {
+  .agenda-ticket {
+    flex-direction: column;
+  }
+  .agenda-admission {
+    flex-direction: row;
+    justify-content: space-between;
+    border-left: 0;
+    border-top: 2px dashed #b49ba9;
+    padding: 10px 16px;
+  }
+  .agenda-arrival .agenda-copy {
+    max-width: 100%;
+  }
+  .agenda-arrival .agenda-art::after {
+    background: linear-gradient(95deg, #30233bfa 3%, #30233be6 44%, #30233ba8 78%, #30233b55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agenda-event[data-reveal] .agenda-art {
+    filter: none;
+    animation: none;
+  }
+}

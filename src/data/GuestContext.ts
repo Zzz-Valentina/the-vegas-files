@@ -18,6 +18,7 @@ export interface GuestData {
   role: Role;
   person: { id: string; name: string };
   base: string;
+  preview?: boolean;
   events: (EventView & { forBride?: boolean })[];
   notices: Notice[];
   myFlights: Partial<Record<Leg, Flight>>;
@@ -26,7 +27,7 @@ export interface GuestData {
   rename?: (name: string) => void;
   saveFlight?: (leg: Leg, next: Flight, previous?: Flight) => Promise<void>;
   checked: string[];
-  toggleTask: (id: string) => void;
+  toggleTask?: (id: string) => void;
   packingStatus?: string;
   savingTasks?: string[];
 }

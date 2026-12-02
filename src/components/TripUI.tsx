@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
-import { type EventView, shortDate } from '../data/selectors';
+import { type EventView, shortDate, ticketLink } from '../data/selectors';
 import { type Flight } from '../data/trip';
 
 export function Title({
@@ -46,6 +46,7 @@ export function Progress({ done, total }: { done: number; total: number }) {
 }
 export function EventCard({ event }: { event: EventView }) {
   const locked = event.status !== 'visible';
+  const tickets = ticketLink(event.ticketUrl);
   return (
     <article className={'event-card ' + (locked ? 'mystery' : '')}>
       <span className={'event-icon ' + (locked ? 'violet' : 'pink')}>
@@ -77,6 +78,7 @@ export function EventCard({ event }: { event: EventView }) {
           </div>
         )}
         {event.description && <p>{event.description}</p>}
+        {tickets && <a className="button dark" href={tickets} target="_blank" rel="noopener noreferrer">Ver boletos</a>}
         {event.dress && (
           <p className="dress">
             <Icon name="hanger" size={17} />

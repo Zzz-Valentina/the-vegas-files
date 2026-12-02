@@ -1,5 +1,6 @@
 import { art } from '../data/assets';
 import { demoEnabled } from '../data/environment';
+import { plannedParticipants } from '../data/trip';
 import { Link } from 'react-router-dom';
 import { DemoPicker, Footer } from '../components/Chrome';
 import { Icon, Spark } from '../components/Icon';
@@ -30,7 +31,12 @@ const files = [
     path: '/sorpresas',
   },
 ];
-export function Landing() {
+export function Landing({ base, cta, admin }: { base?: string; cta?: string; admin?: boolean } = {}) {
+  function filePath(path: string) {
+    if (admin && path === '/preparativos') return '/vista/invitada/preparativos';
+    if (admin && path === '/sorpresas') return '/viaje/solo-novia';
+    return (base ?? (demoEnabled ? '/demo/invitada' : '/viaje')) + path;
+  }
   return (
     <>
       <main id="contenido" tabIndex={-1} className="landing">
@@ -58,9 +64,9 @@ export function Landing() {
               </p>
               <p className="hero-message">Lo que pasa en Vegas empieza aquí.</p>
               <div className="hero-actions">
-                <Link className="button primary" to="/acceso">
+                <Link className="button primary" to={base ?? '/acceso'}>
                   <Icon name="ticket" />
-                  Abrir mi invitación
+                  {cta ?? 'Abrir mi invitación'}
                 </Link>
                 <DemoPicker text="Explorar demo" variant="plain" />
               </div>
@@ -89,7 +95,7 @@ export function Landing() {
             </div>
             <div className="ticket-cell group-cell">
               <span className="ticket-label">Pasajeras</span>
-              <strong>9 invitadas</strong>
+              <strong>{plannedParticipants} participantes</strong>
             </div>
             <div className="ticket-stub" aria-hidden="true">
               <div className="barcode" />
@@ -113,7 +119,7 @@ export function Landing() {
             {files.map((f) => (
               <Link
                 key={f.img}
-                to={(demoEnabled ? '/demo/invitada' : '/viaje') + f.path}
+                to={filePath(f.path)}
                 className="postcard"
               >
                 <div className="postcard-img">
@@ -137,7 +143,7 @@ export function Landing() {
           </div>
         </section>
       </main>
-      <Footer />
+      <Footer home={base} />
     </>
   );
 }

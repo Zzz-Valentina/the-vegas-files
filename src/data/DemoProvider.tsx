@@ -113,7 +113,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
                   letterTitle: 'Una carta para Alma',
                   letter:
                     'Alma, esta vez te toca dejar que nosotras hagamos los planes. Guarda un hueco en la maleta para las historias que vas a traer de vuelta.',
-                  signature: 'Con cariño, tus ocho compañeras de viaje.',
+                  signature: 'Con cariño, tus compañeras de viaje.',
                 }
               : undefined,
           events: views,

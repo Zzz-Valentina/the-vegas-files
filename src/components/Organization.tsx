@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { Icon } from './Icon';
 import { Title, Empty } from './TripUI';
 import { shortDate } from '../data/selectors';
-import { type Flight, type Notice, type Role, roleNames } from '../data/trip';
+import { art } from '../data/assets';
+import { type Flight, type Notice, type Role, roleNames, plannedParticipants } from '../data/trip';
 export function OrganizationSummary({
   name,
   base,
   total,
+  approvedCount,
   pendingCount,
   eventCount,
   arrivals,
@@ -16,6 +18,7 @@ export function OrganizationSummary({
   name: string;
   base: string;
   total: number;
+  approvedCount: number;
   pendingCount: number;
   eventCount: number;
   arrivals: Flight[];
@@ -23,13 +26,16 @@ export function OrganizationSummary({
 }) {
   return (
     <>
-      <Title kicker="Pase de organizadora" title={'Hola, ' + name + '.'}>
-        El viaje de tu grupo, desde un solo lugar.
-      </Title>
+      <div className="org-welcome">
+        <img src={art('desert.webp')} alt="" />
+        <Title kicker="Pase de organizadora" title={'Hola, ' + name + '.'}>
+          25–29 de marzo de 2027 · {plannedParticipants} participantes previstas
+        </Title>
+      </div>
       <div className="admin-stats">
         {[
-          [total, 'Invitadas', 'users', '/invitadas'],
-          [pendingCount, 'Pendientes', 'clock', '/invitadas?estado=pendientes'],
+          [total, 'Pases registrados', 'users', '/invitadas'],
+          [pendingCount, 'Solicitudes pendientes', 'clock', '/invitadas?estado=pendientes'],
           [arrivals.length, 'Próximos vuelos de llegada', 'plane', '/vuelos'],
           [eventCount, 'Actividades', 'calendar', '/itinerario'],
         ].map(([value, label, icon, path]) => (
@@ -37,6 +43,7 @@ export function OrganizationSummary({
             <Icon name={String(icon)} />
             <strong>{value}</strong>
             <span>{label}</span>
+            {path === '/invitadas' && <small>{approvedCount} con aprobación</small>}
           </Link>
         ))}
       </div>
@@ -55,7 +62,7 @@ export function OrganizationSummary({
                   {shortDate(f.date)} · {f.code}
                 </small>
               </span>
-              <span>T{f.terminal}</span>
+              {f.terminal && <span>T{f.terminal}</span>}
             </div>
           ))
         ) : (

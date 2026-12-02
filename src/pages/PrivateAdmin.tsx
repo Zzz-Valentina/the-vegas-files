@@ -4,7 +4,7 @@ import { OrganizationSummary, PersonCard } from '../components/Organization';
 import { PrivateLedgerPage } from '../ledger/PrivateLedgerPage';
 import { Icon } from '../components/Icon';
 import { TravelEditor, FlightEditor, type TextField } from '../components/TravelEditor';
-import type { Hotel, BrideWelcome } from '../data/GuestContext';
+import type { Hotel } from '../data/GuestContext';
 import { Empty, Title, FlightDetail } from '../components/TripUI';
 import { useClock } from '../components/Chrome';
 import { shortDate, type EventView } from '../data/selectors';
@@ -18,9 +18,7 @@ import {
   removeNotice,
   announceGroup,
   watchHotel,
-  watchWelcome,
   saveHotel,
-  saveWelcome,
   saveFlight,
   saveOriginal,
   archiveOriginal,
@@ -45,10 +43,11 @@ const originalFields: TextField<EventDraft>[] = [
     max: '2027-03-29',
     required: true,
   },
-  { name: 'time', label: 'Hora', type: 'time', required: true },
+  { name: 'time', label: 'Hora', type: 'time' },
   { name: 'place', label: 'Lugar', limit: 160 },
   { name: 'dress', label: 'Vestimenta', limit: 160 },
   { name: 'description', label: 'Descripción', type: 'textarea', limit: 1200 },
+  { name: 'ticketUrl', label: 'Enlace a los boletos', type: 'url', limit: 2048 },
   { name: 'internalNotes', label: 'Notas de organización', type: 'textarea', limit: 1200 },
 ];
 const hotelFields: TextField<Hotel>[] = [
@@ -56,13 +55,6 @@ const hotelFields: TextField<Hotel>[] = [
   { name: 'address', label: 'Dirección', required: true, limit: 240 },
   { name: 'reception', label: 'Recepción', limit: 240 },
   { name: 'contact', label: 'Contacto del grupo', limit: 240 },
-];
-const welcomeFields: TextField<BrideWelcome>[] = [
-  { name: 'clueTitle', label: 'Título de la pista', limit: 120 },
-  { name: 'clue', label: 'Pista para la novia', type: 'textarea', limit: 800 },
-  { name: 'letterTitle', label: 'Título de la carta', limit: 120 },
-  { name: 'letter', label: 'Carta para la novia', type: 'textarea', limit: 2400 },
-  { name: 'signature', label: 'Firma', limit: 160 },
 ];
 const noticeFields: TextField<NoticeFields>[] = [
   { name: 'title', label: 'Título', required: true, limit: 90 },
@@ -221,7 +213,9 @@ function Publication({
     <article className="panel">
       <p className="eyebrow">{shortDate(event.date, true)} · Original privado</p>
       <h2>{event.title}</h2>
-      <p>{event.description}</p>
+      <p>{current?.status === 'visible' ? 'Publicada' : current?.status === 'partial' ? 'Publicación parcial' : 'Oculta'} para {audience === 'novia' ? 'la novia' : 'las invitadas'}.</p>
+      {event.time && <p>{event.time} · hora de Las Vegas</p>}
+      {event.description && <p>{event.description}</p>}
       {event.internalNotes && <p className="note">Notas de organización · {event.internalNotes}</p>}
       <TravelEditor
         title="Editar original"
@@ -265,13 +259,7 @@ function Publication({
           className="button soft"
           onClick={() =>
             void save(
-              () =>
-                publish(
-                  audience,
-                  event,
-                  mode === 'hidden' ? null : mode === 'visible' ? eventFields : fields,
-                  current,
-                ),
+              () => publish(audience, event, mode, fields, current),
               'Visibilidad guardada para este público.',
             )
           }
@@ -300,7 +288,7 @@ function NoticeEditor({
   const [group, setGroup] = useState(false);
   return (
     <>
-      <Title kicker="Tablón del viaje" title="Anuncios">
+      <Title kicker="Tablón del viaje" title="Avisos">
         Elige quién recibirá el aviso.
       </Title>
       <div className="info-columns">
@@ -386,7 +374,6 @@ export function PrivateAdmin({ account, section }: { account: Account; section?:
     [error, setError] = useState('');
   const [params, setParams] = useSearchParams();
   const [hotel, setHotel] = useState<Hotel>();
-  const [welcome, setWelcome] = useState<BrideWelcome>();
   const [selectedUid, setSelectedUid] = useState('');
   const pending = params.get('estado') === 'pendientes';
   const [audience, setAudience] = useState<Audience>('invitada'),
@@ -404,7 +391,6 @@ export function PrivateAdmin({ account, section }: { account: Account; section?:
       watchNotices('invitada', setGuestNotes, fail),
       watchNotices('novia', setBrideNotes, fail),
       watchHotel(setHotel, fail),
-      watchWelcome(setWelcome, fail),
     ];
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -489,23 +475,22 @@ export function PrivateAdmin({ account, section }: { account: Account; section?:
       );
       break;
     case 'anuncios':
+      content = <NoticeEditor notices={notices} audience={audience} change={setAudience} />;
+      break;
+    case 'informacion':
       content = (
         <>
-          <NoticeEditor notices={notices} audience={audience} change={setAudience} />
+          <Title kicker="Panel de organización" title="Información del viaje">Alojamiento y contactos del grupo.</Title>
           <section className="panel">
-            <h2>Información del viaje</h2>
+            <h2>{hotel?.name || 'Alojamiento'}</h2>
+            {hotel?.address && <p>{hotel.address}</p>}
+            {hotel?.reception && <p>Recepción · {hotel.reception}</p>}
+            {hotel?.contact && <p>Contacto del grupo · {hotel.contact}</p>}
             <TravelEditor
               title="Editar alojamiento y contacto"
               fields={hotelFields}
               value={hotel}
               onSave={saveHotel}
-            />
-            <TravelEditor
-              title="Publicar carta y pista para la novia"
-              fields={welcomeFields}
-              value={welcome}
-              onSave={saveWelcome}
-              note="El perfil de novia verá el texto al guardar. Vacía un mensaje para retirarlo."
             />
           </section>
         </>
@@ -576,6 +561,7 @@ export function PrivateAdmin({ account, section }: { account: Account; section?:
           base="/viaje"
           name={account.name.split(' ')[0]}
           total={people.length}
+          approvedCount={people.filter((p) => p.status === 'approved').length}
           pendingCount={people.filter((p) => p.status === 'pending').length}
           eventCount={originals.length}
           arrivals={unique}

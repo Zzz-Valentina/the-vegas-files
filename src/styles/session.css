@@ -6,6 +6,89 @@
 .action-email {
   overflow-wrap: anywhere;
 }
+.panel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  margin-bottom: 20px;
+}
+.panel-tools .trip-crumb {
+  margin: 0;
+}
+.preview-entry,
+.preview-entry span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.preview-entry {
+  flex-wrap: wrap;
+  border: 1px solid #d6c6d1;
+  background: #f5ebef;
+  padding: 2px 6px 2px 12px;
+  border-radius: 12px;
+  font-size: 0.83rem;
+}
+.preview-entry span {
+  font-weight: 700;
+}
+.preview-entry a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding-inline: 5px;
+  color: #763c58;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.org-welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #292338;
+  color: var(--cream);
+  margin-bottom: 16px;
+}
+.org-welcome img,
+.org-welcome::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.org-welcome img {
+  object-fit: cover;
+  object-position: 50% 52%;
+}
+.org-welcome::after {
+  content: '';
+  background: linear-gradient(90deg, #261e36f7, #332440d9 48%, #30223b30);
+}
+.org-welcome .page-title {
+  padding: clamp(24px, 4vw, 46px);
+  margin: 0;
+}
+.org-welcome .page-title .eyebrow {
+  color: #ffc2d5;
+}
+.org-welcome .page-title > p:last-child {
+  color: var(--cream);
+}
+.admin-stats small {
+  color: #584553;
+}
+.more-sections {
+  align-items: stretch;
+}
+@media (max-width: 989px) {
+  body:has(.bottom-nav) .footer {
+    padding-bottom: 66px;
+  }
+}
 .travel-editor {
   margin-block: 0.8rem;
 }

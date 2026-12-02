@@ -1,4 +1,5 @@
 import { before, after, test } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   assertFails,
@@ -134,6 +135,34 @@ test('cada público lee únicamente su publicación y el mensaje de novia queda 
   await assertFails(getDoc(doc(guest, msg)));
   await assertFails(setDoc(doc(bride, msg), letter));
 });
+test('la llegada admite fecha sin hora y los boletos solo se leen desde la proyección autorizada', async () => {
+  const admin = db('organizer');
+  const arrival = { title: 'Llegada a Las Vegas', kind: 'arrival', date: '2027-03-25' };
+  const show = {
+    title: 'Espectáculo de prueba', date: '2027-03-26', time: '19:30',
+    timeZone: 'America/Los_Angeles', ticketUrl: 'https://example.test/boletos',
+  };
+  await assertSucceeds(setDoc(doc(admin, 'secretEvents/tv-arrival'), arrival));
+  await assertSucceeds(setDoc(doc(admin, 'secretEvents/tv-show'), { ...show, internalNotes: 'Original privado' }));
+  await assertSucceeds(setDoc(doc(admin, 'secretEvents/tv-hidden-show'), { ...show, title: 'Sin publicar' }));
+  for (const [audience, user] of [['invitada', 'guest'], ['novia', 'bride']]) {
+    const audiencePath = 'published/' + audience + '/events';
+    await assertSucceeds(setDoc(doc(admin, audiencePath, 'tv-arrival'), { ...arrival, status: 'visible' }));
+    await assertSucceeds(setDoc(doc(admin, audiencePath, 'tv-show'), { ...show, status: 'visible' }));
+    const list = await assertSucceeds(getDocs(collection(db(user), audiencePath)));
+    const readShow = list.docs.find(d => d.id === 'tv-show').data();
+    assert.equal(readShow.ticketUrl, show.ticketUrl);
+    assert.equal(readShow.timeZone, 'America/Los_Angeles');
+    assert.equal('internalNotes' in readShow, false);
+    assert.equal(list.docs.some(d => d.id === 'tv-hidden-show'), false);
+    await assertFails(getDoc(doc(db(user), 'secretEvents/tv-hidden-show')));
+    await assertFails(setDoc(doc(db(user), audiencePath, 'tv-show'), { ...show, status: 'visible' }));
+    for (const denied of [db('waiting'), db('blocked'), db(user, false), env.unauthenticatedContext().firestore()])
+      await assertFails(getDoc(doc(denied, audiencePath, 'tv-show')));
+  }
+  await assertFails(setDoc(doc(admin, 'secretEvents/tv-invalid'), { ...show, ticketUrl: 'javascript:void(0)' }));
+  await assertFails(setDoc(doc(admin, 'secretEvents/tv-invalid'), { ...show, timeZone: 'Europe/Madrid' }));
+});
 test('alojamiento y anuncios requieren aprobación y solo se escriben por organización', async () => {
   const admin = db('organizer'),
     guest = db('guest');
@@ -154,4 +183,26 @@ test('alojamiento y anuncios requieren aprobación y solo se escriben por organi
   await assertFails(getDoc(doc(db('bride'), path)));
   await assertFails(setDoc(doc(admin, path), { ...notice, internalNotes: 'Texto reservado' }));
   await assertFails(deleteDoc(doc(guest, path)));
+});
+
+test('solo la administradora aprobada puede leer o guardar borradores para la novia', async () => {
+  const admin = db('organizer');
+  const draft = { title: 'Mensaje privado', body: 'Texto en preparación', signature: '' };
+  for (const kind of ['clue', 'letter']) {
+    const path = 'brideDrafts/' + kind;
+    await assertSucceeds(setDoc(doc(admin, path), { ...draft, retired: { ...draft, body: 'Texto retirado' } }));
+    await assertSucceeds(getDoc(doc(admin, path)));
+    for (const client of [db('guest'), db('bride'), db('waiting'), db('blocked'),
+      db('organizer', false), env.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(doc(client, path)));
+      await assertFails(getDocs(collection(client, 'brideDrafts')));
+      await assertFails(setDoc(doc(client, path), draft));
+    }
+  }
+  await assertSucceeds(getDocs(collection(admin, 'brideDrafts')));
+  await assertFails(setDoc(doc(admin, 'brideDrafts/clue'), { ...draft, body: 'x'.repeat(801) }));
+  await assertFails(setDoc(doc(admin, 'brideDrafts/clue'), { ...draft, signature: 'Otra' }));
+  await assertFails(setDoc(doc(admin, 'brideDrafts/clue'), { ...draft, retired: { ...draft, extra: true } }));
+  await assertFails(setDoc(doc(admin, 'brideDrafts/extra'), draft));
+  await assertFails(setDoc(doc(admin, 'published/novia/welcome/message'), { ...letter, draft }));
 });

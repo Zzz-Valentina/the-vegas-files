@@ -46,11 +46,15 @@ service cloud.firestore {
     function validEventFields(d) {
       return travelText(d.get('title',''),120) && travelText(d.get('place',''),160)
         && travelText(d.get('dress',''),160) && travelText(d.get('description',''),1200)
-        && (!('time' in d) || travelTime(d.time));
+        && (d.get('time','') == '' || travelTime(d.time))
+        && d.get('timeZone','America/Los_Angeles') == 'America/Los_Angeles'
+        && (!('kind' in d) || d.kind == 'arrival')
+        && (d.get('ticketUrl','') == '' || (travelText(d.ticketUrl,2048)
+          && d.ticketUrl.matches('https://[^/\\s]+/?.*')));
     }
     function validOriginal(d) {
-      return d.keys().hasOnly(['date','title','time','place','description','dress','internalNotes'])
-        && tripDate(d.date) && validEventFields(d) && travelRequired(d.title,120) && travelTime(d.time)
+      return d.keys().hasOnly(['date','title','time','timeZone','kind','ticketUrl','place','description','dress','internalNotes'])
+        && tripDate(d.date) && validEventFields(d) && travelRequired(d.title,120)
         && travelText(d.get('internalNotes',''),1200);
     }
     match /secretEvents/{eventId} {
@@ -61,7 +65,7 @@ service cloud.firestore {
       allow read: if admin() || (approved() && account().role == audience
         && audience in ['invitada', 'novia']);
       allow create, update: if admin() && audience in ['invitada','novia']
-        && request.resource.data.keys().hasOnly(['date','title','time','place','description','dress','status'])
+        && request.resource.data.keys().hasOnly(['date','title','time','timeZone','kind','ticketUrl','place','description','dress','status'])
         && tripDate(request.resource.data.date) && validEventFields(request.resource.data)
         && request.resource.data.status in ['visible','partial']
         && (audience != 'novia' || request.resource.data.status == 'visible');
@@ -80,6 +84,20 @@ service cloud.firestore {
       allow create, update: if admin() && request.resource.data.keys().hasOnly(['name','address','reception','contact'])
         && travelRequired(request.resource.data.name,120) && travelRequired(request.resource.data.address,240)
         && travelText(request.resource.data.reception,240) && travelText(request.resource.data.contact,240);
+    }
+    match /brideDrafts/{kind} {
+      function validMessage(d) {
+        return d is map && travelText(d.title,120)
+          && travelText(d.body,kind == 'letter' ? 2400 : 800)
+          && travelText(d.signature,160) && (kind == 'letter' || d.signature == '');
+      }
+      allow read: if admin();
+      allow create, update: if admin() && kind in ['clue','letter']
+        && request.resource.data.keys().hasOnly(['title','body','signature','retired'])
+        && validMessage(request.resource.data)
+        && (!('retired' in request.resource.data)
+          || (validMessage(request.resource.data.retired)
+          && request.resource.data.retired.keys().hasOnly(['title','body','signature'])));
     }
     match /published/novia/welcome/message {
       allow get: if admin() || (approved() && account().role == 'novia');

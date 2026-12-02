@@ -3,6 +3,7 @@ import { OrganizationSummary, PersonCard } from '../components/Organization';
 import { useDemo } from '../data/DemoProvider';
 import {
   fieldNames,
+  plannedParticipants,
   flights,
   type EventField,
   type Leg,
@@ -32,6 +33,7 @@ export function AdminHome() {
       base={base}
       name="Iris"
       total={people.length}
+      approvedCount={people.filter((p) => p.status === 'approved').length}
       pendingCount={people.filter((p) => p.status === 'pending').length}
       eventCount={events.length}
       arrivals={arrivals}
@@ -53,7 +55,7 @@ export function AdminPeople({ pendingOnly }: { pendingOnly: boolean }) {
   return (
     <>
       <Title kicker="Panel de organización" title="Invitadas">
-        Gestiona los pases de las nueve participantes ficticias.
+        Gestiona los pases de las {plannedParticipants} participantes ficticias.
       </Title>
       <div className="filter-bar">
         {['Todas', 'Pendientes'].map((l, i) => (

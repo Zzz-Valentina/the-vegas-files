@@ -4,37 +4,17 @@ import { Link } from 'react-router-dom';
 import { useGuest } from '../data/GuestContext';
 import { demoEnabled } from '../data/environment';
 import { FlightEditor } from '../components/TravelEditor';
+import { BrideClue, BrideLetter } from '../components/BrideNotes';
 import { categories, days, roleNames, type Leg } from '../data/trip';
 import { daysToTrip, vegasDate, nextPublic, shortDate } from '../data/selectors';
 import { Icon, Spark } from '../components/Icon';
 import { DemoPicker, useClock } from '../components/Chrome';
 import { Empty, EventCard, FlightDetail, Progress, Title } from '../components/TripUI';
+import { CalendarDays, PublishedEvent } from '../components/Agenda';
 
 const totalTasks = categories.reduce((total, category) => total + category.items.length, 0);
-function BrideLetter() {
-  const { welcome } = useGuest();
-  if (!welcome?.letter) return null;
-  return (
-    <details className="letter">
-      <summary>
-        <span className="circle-icon">
-          <Icon name="mail" />
-        </span>
-        <span>
-          <small className="eyebrow">Solo para la novia</small>
-          <strong>{welcome.letterTitle || 'Una carta para ti'}</strong>
-        </span>
-        <Icon name="down" />
-      </summary>
-      <div className="letter-body">
-        <p>{welcome.letter}</p>
-        {welcome.signature && <em>{welcome.signature}</em>}
-      </div>
-    </details>
-  );
-}
 export function GuestHome() {
-  const { person, role, events, checked, notices, base, myFlights } = useGuest();
+  const { person, role, events, checked, notices, base, myFlights, welcome } = useGuest();
   const name = person.name.split(' ')[0];
   const now = useClock();
   const countdown = daysToTrip(now);
@@ -54,7 +34,7 @@ export function GuestHome() {
           <h1>{bride ? 'Vegas es tuya, ' + name + '.' : 'Hola, ' + name + '.'}</h1>
           <p>
             {bride
-              ? 'Ocho amigas, una ciudad y un viaje preparado para ti.'
+              ? 'Tus amigas, una ciudad y un viaje preparado para ti.'
               : 'Tu aventura en Las Vegas empieza aquí.'}
           </p>
           <span className="welcome-date">25 — 29 MARZO 2027</span>
@@ -70,11 +50,16 @@ export function GuestHome() {
           </span>
         </div>
       </div>
-      {bride && <BrideLetter />}
+      {bride && <>
+        <BrideClue title={welcome?.clueTitle} body={welcome?.clue} />
+        <BrideLetter title={welcome?.letterTitle} body={welcome?.letter} signature={welcome?.signature} />
+      </>}
       <div className="section-title">
-        <h2>Tu viaje de un vistazo</h2>
-        <Spark size={25} />
+        <h2>Próximo evento</h2>
+        <Link to={base + '/itinerario'}>Ver itinerario</Link>
       </div>
+      {next ? <PublishedEvent event={next} surface="home" /> : <Empty>Todavía no hay un próximo evento publicado.</Empty>}
+      <div className="section-title"><h2>Tu viaje de un vistazo</h2><Spark size={25} /></div>
       <div className="summary-grid">
         <Link className="summary-card" to={base + '/vuelos'}>
           <span className="eyebrow">
@@ -109,42 +94,21 @@ export function GuestHome() {
           </span>
         </Link>
       </div>
-      <div className="section-title">
-        <h2>Próxima actividad</h2>
-        <Link to={base + '/itinerario'}>Ver itinerario</Link>
-      </div>
-      {next ? (
-        <div className="next-event">
-          <img src={art((next.id === 'desert' ? 'desert' : 'lounge') + '.webp')} alt="" />
-          <div>
-            <span className="eyebrow">
-              {shortDate(next.date, true)} · {next.time}
-            </span>
-            <h3>{next.title}</h3>
-            <p>
-              <Icon name="pin" size={16} />
-              {next.place}
-            </p>
-          </div>
-        </div>
-      ) : (
-        <Empty>Todavía no hay una próxima actividad publicada.</Empty>
-      )}
       <div className="utility-grid">
-        <Link className="utility sealed" to={base + '/sorpresas'}>
+        {(!bride || welcome?.clue || welcome?.letter) && <Link className="utility sealed" to={base + '/sorpresas'}>
           <Icon name={bride || !firstSurprise ? 'star' : 'lock'} />
           <span>
             <strong>{bride ? 'Pistas para ' + name : 'Las sorpresas'}</strong>
             <small>
               {bride
-                ? 'Abre tu pista personal'
+                ? 'Abre tus mensajes'
                 : firstSurprise
                   ? shortDate(firstSurprise.date) + ' · Archivo por revelar'
                   : 'Consulta tus revelaciones'}
             </small>
           </span>
           <Icon name="next" size={16} />
-        </Link>
+        </Link>}
         <Link className="utility" to={base + '/informacion'}>
           <Icon name="info" />
           <span>
@@ -158,42 +122,13 @@ export function GuestHome() {
   );
 }
 export function Itinerary() {
-  const { events: visible } = useGuest();
-  const [day, setDay] = useState('');
+  const { events } = useGuest();
   return (
     <>
       <Title kicker="Agenda del viaje" title="El itinerario">
         Del 25 al 29 de marzo. Todas las horas corresponden a Las Vegas.
       </Title>
-      <div className="filter-bar" aria-label="Filtrar por día">
-        {['', ...days].map((d) => (
-          <button
-            key={d}
-            className={day === d ? 'active' : ''}
-            aria-pressed={day === d}
-            onClick={() => setDay(d)}
-          >
-            {d ? shortDate(d) : 'Todos'}
-          </button>
-        ))}
-      </div>
-      {(day ? [day] : days).map((d) => {
-        const matches = visible.filter((e) => e.date === d);
-        if (!matches.length && !day) return null;
-        return (
-          <section className="day-section" key={d}>
-            <h2>{shortDate(d, true)}</h2>
-            {matches.length ? (
-              matches.map((e) => <EventCard key={e.id} event={e} />)
-            ) : (
-              <Empty>Todavía no hay actividades publicadas para este día.</Empty>
-            )}
-          </section>
-        );
-      })}
-      {!day && !visible.length && (
-        <Empty>La organizadora todavía no ha publicado tu itinerario.</Empty>
-      )}
+      <CalendarDays events={events} />
     </>
   );
 }
@@ -203,7 +138,7 @@ export function Packing() {
   return (
     <>
       <Title kicker="Antes de despegar" title="Los preparativos">
-        Prepara la maleta a tu ritmo. Marca cada artículo cuando esté listo.
+        {toggleTask ? 'Prepara la maleta a tu ritmo. Marca cada artículo cuando esté listo.' : 'Consulta los preparativos de este pase.'}
       </Title>
       <div className="packing-meter">
         <Icon name="bag" size={30} />
@@ -249,8 +184,8 @@ export function Packing() {
                       <input
                         type="checkbox"
                         checked={checked.includes(id)}
-                        disabled={savingTasks?.includes(id)}
-                        onChange={() => toggleTask(id)}
+                        disabled={!toggleTask || savingTasks?.includes(id)}
+                        onChange={() => toggleTask?.(id)}
                       />
                       <span>{item}</span>
                     </label>
@@ -316,15 +251,8 @@ export function Surprises() {
       </Title>
       {bride ? (
         <>
-          {welcome?.clue && (
-            <div className="clue">
-              <Spark />
-              <span className="eyebrow">Pista de bienvenida</span>
-              <h2>{welcome.clueTitle || 'Tu pista'}</h2>
-              <p>{welcome.clue}</p>
-            </div>
-          )}
-          <BrideLetter />
+          <BrideClue title={welcome?.clueTitle} body={welcome?.clue} />
+          <BrideLetter title={welcome?.letterTitle} body={welcome?.letter} signature={welcome?.signature} />
         </>
       ) : mysteries.length ? (
         mysteries.map((e) => (
@@ -336,19 +264,15 @@ export function Surprises() {
       ) : (
         <Empty>Aquí aparecerán las pistas que publique la organizadora.</Empty>
       )}
-      {bride && (
+      {bride && brideReveals.length > 0 && (
         <section className="bride-reveals">
           <h2>Revelaciones para {person.name.split(' ')[0]}</h2>
-          {brideReveals.length ? (
-            brideReveals.map((e) => (
+          {brideReveals.map((e) => (
               <div key={e.id}>
                 <p className="eyebrow">{shortDate(e.date, true)}</p>
                 <EventCard event={e} />
               </div>
-            ))
-          ) : (
-            <Empty>Tus revelaciones aparecerán aquí cuando estén publicadas.</Empty>
-          )}
+            ))}
         </section>
       )}
       <Link className="button soft" to={base + '/itinerario'}>
@@ -413,7 +337,7 @@ export function Info() {
   );
 }
 export function Profile({ children }: { children?: ReactNode } = {}) {
-  const { person, role, base, rename } = useGuest();
+  const { person, role, base, rename, preview } = useGuest();
   const [message, setMessage] = useState('');
   return (
     <>
@@ -423,7 +347,7 @@ export function Profile({ children }: { children?: ReactNode } = {}) {
         <p className="eyebrow">The Vegas Files</p>
         <h2>{person.name}</h2>
         <span>
-          {roleNames[role]} · {demoEnabled ? 'Pase de demostración' : 'Pase aprobado'}
+          {roleNames[role]} · {preview ? 'Vista previa' : demoEnabled ? 'Pase de demostración' : 'Pase aprobado'}
         </span>
         <div className="profile-line" />
         <span>LAS VEGAS, NEVADA · MARCH 25–29, 2027</span>
