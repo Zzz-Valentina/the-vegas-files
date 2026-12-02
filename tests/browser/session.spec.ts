@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, updateDoc, setDoc, getDoc, getDocs, collection } from 'firebase/firestore';
-import { codeFor, identity, login, project, register } from './fixtures';
+import { codeFor, login, project, register } from './fixtures';
 
 test('alta, confirmación, aprobación móvil, sesión, rol, desactivación y recuperación', async ({
   browser,
@@ -149,13 +149,22 @@ test('alta, confirmación, aprobación móvil, sesión, rol, desactivación y re
     await page.getByRole('button', { name: 'Enviar enlace' }).click();
     const resetCode = await codeFor(request, email, 'PASSWORD_RESET');
     const newPassword = randomBytes(18).toString('hex');
-    expect(
-      (
-        await request.post(identity + 'resetPassword?key=demo', {
-          data: { oobCode: resetCode, newPassword },
-        })
-      ).ok(),
-    ).toBe(true);
+    const resetLink = '/auth/accion?mode=resetPassword&oobCode=' + encodeURIComponent(resetCode);
+    await page.getByRole('link', { name: 'Usar el enlace recibido' }).click();
+    await page.getByLabel('Enlace del correo').fill(
+      'https://demo-vegas-files-test.firebaseapp.com/__/auth/action?mode=resetPassword&apiKey=&oobCode=' +
+        encodeURIComponent(resetCode),
+    );
+    await page.getByRole('button', { name: 'Comprobar enlace' }).click();
+    await page.getByLabel('Nueva contraseña').fill(newPassword);
+    await page.getByLabel('Repite la contraseña').fill(newPassword + 'x');
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+    await expect(page.getByRole('status')).toHaveText('Las contraseñas deben coincidir.');
+    await page.getByLabel('Repite la contraseña').fill(newPassword);
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+    await expect(page.getByRole('heading', { name: 'Contraseña actualizada' })).toBeVisible();
+    await page.goto(resetLink);
+    await expect(page.getByRole('heading', { name: 'Enlace no válido' })).toBeVisible();
     await login(page, email, newPassword);
     await expect(page.getByRole('heading', { name: 'Pase desactivado' })).toBeVisible();
     for (const width of [320, 390, 768, 1440]) {

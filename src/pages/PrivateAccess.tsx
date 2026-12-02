@@ -84,7 +84,7 @@ export function PrivateAccess({ mode }: { mode: 'register' | 'login' | 'reset' }
         <p role="status">Comprobando la sesión…</p>
       </AccessFrame>
     );
-  if (session.user) return <Navigate replace to="/viaje" />;
+  if (session.user && !reset) return <Navigate replace to="/viaje" />;
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -174,6 +174,7 @@ export function PrivateAccess({ mode }: { mode: 'register' | 'login' | 'reset' }
       )}
       {feedback}
       <div className="access-links">
+        {reset && <Link to="/auth/accion">Usar el enlace recibido</Link>}
         {mode === 'login' ? (
           <>
             <Link to="/registro">Solicitar registro</Link>
@@ -220,7 +221,15 @@ export function AccountGate() {
     <AccessFrame title={title} label="Estado de tu pase" icon="clock">
       {phase === 'verify' && user && (
         <>
-          <p>Abre el enlace de verificación para {user.email} y vuelve aquí.</p>
+          <p>
+            Abre el mensaje de verificación enviado a {user.email} y confirma tu dirección. Después
+            podrás consultar tu solicitud.
+          </p>
+          <p>Si el mensaje no llega, revisa el correo no deseado o pide otro enlace.</p>
+          <p>
+            Si al abrirlo aparece un error, puedes{' '}
+            <Link to="/auth/accion">usar el enlace recibido</Link> aquí.
+          </p>
           <div className="access-links">
             <button
               className="button dark"

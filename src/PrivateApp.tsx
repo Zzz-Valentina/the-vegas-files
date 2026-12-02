@@ -4,6 +4,7 @@ import { SessionProvider, useSession } from './firebase/Session';
 import { PrivateGuest, EditName } from './firebase/PrivateGuest';
 import { PrivateAccess, AccountGate, SignOutButton } from './pages/PrivateAccess';
 import { PrivateAdmin } from './pages/PrivateAdmin';
+import { EmailActionPage } from './pages/EmailAction';
 import { PrivateLedgerPage } from './ledger/PrivateLedgerPage';
 import { Header, RouteEffects, TripNav } from './components/Chrome';
 import { Icon } from './components/Icon';
@@ -124,6 +125,22 @@ function PrivateRoutes() {
   );
 }
 export default function PrivateApp() {
+  const { pathname, search } = useLocation();
+  if (pathname === '/auth/accion' || pathname === '/auth/accion/') {
+    return (
+      <>
+        <Header
+          action={
+            <Link className="demo-trigger outline" to="/acceso">
+              Mi acceso
+            </Link>
+          }
+        />
+        <EmailActionPage key={search} search={search} />
+        <RouteEffects />
+      </>
+    );
+  }
   return (
     <SessionProvider>
       <PrivateRoutes />

@@ -3,6 +3,9 @@
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.action-email {
+  overflow-wrap: anywhere;
+}
 .travel-editor {
   margin-block: 0.8rem;
 }

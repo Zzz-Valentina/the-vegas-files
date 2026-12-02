@@ -8,6 +8,12 @@ Instala las dependencias con `npm ci`. Para los emuladores se necesita Java 21 y
 
 Para recorrer las pantallas aprobadas con los nombres y vuelos de muestra, ejecuta `npm run dev:demo`. Ese modo guarda los cambios en memoria. El compilado de producción excluye la entrada de demo y sus datos. Los emuladores y la demostración visual funcionan por separado.
 
+## Verificar el correo o recuperar la contraseña
+
+Si el correo abre una página de Firebase con un error, copia la dirección completa del enlace y pégala en **Usar el enlace recibido**, disponible en la pantalla de verificación y en **Recupera tu acceso**. La página comprueba el código con Firebase Authentication. Después de verificar tu correo, vuelve a tu pase para que la organizadora pueda revisar la solicitud. [Usar el enlace recibido](https://the-vegas-files.web.app/auth/accion)
+
+La URL de acción para todas las plantillas es `https://the-vegas-files.web.app/auth/accion`. Para conectarla, abre **Authentication → Plantillas → Verificación de dirección de correo → Editar → Personalizar URL de acción** en el proyecto `the-vegas-files`. Introduce la URL sin parámetros y guarda. Si Firebase devuelve `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, solicita a soporte que habilite esa URL y el asunto de verificación **You're on the list — Verifica tu invitación**. [Plantillas del proyecto](https://console.firebase.google.com/project/the-vegas-files/authentication/emails) · [Soporte de Firebase](https://firebase.google.com/support/troubleshooter/contact)
+
 ## Activar la primera administradora
 
 1. En la web privada, registra tu nombre, correo y contraseña. Abre el mensaje de verificación y vuelve a **Ya verifiqué mi correo**. Espera a que aparezca **Cuenta pendiente**.
