@@ -32,7 +32,7 @@ test('pases, maleta, perfil y publicaciones por audiencia permanecen en la pesta
   await page.getByRole('link', { name: /Hotel y avisos/ }).click();
   await expect(page.getByText('Aviso ficticio a la novia')).toHaveCount(0);
   await nav(page).getByText('Preparativos').click();
-  const task = page.getByLabel('Pasaporte vigente');
+  const task = page.getByLabel('Pasaporte', { exact: true });
   await task.uncheck();
   await nav(page).getByText('Mi perfil').click();
   await nav(page).getByText('Preparativos').click();

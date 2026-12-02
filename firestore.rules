@@ -39,6 +39,14 @@ service cloud.firestore {
           && request.resource.data.status in ['approved', 'rejected', 'disabled']);
     }
 
+    match /luckyPasses/{uid} {
+      allow get: if approved() && (owner(uid) || admin());
+      allow create: if approved() && owner(uid)
+        && request.resource.data.keys().hasOnly(['number'])
+        && request.resource.data.number is int
+        && request.resource.data.number >= 1 && request.resource.data.number <= 36;
+    }
+
     function travelText(value, limit) { return value is string && value.size() <= limit; }
     function travelRequired(value, limit) { return travelText(value, limit) && value.size() > 0; }
     function travelTime(value) { return value is string && value.matches('([01][0-9]|2[0-3]):[0-5][0-9]'); }
@@ -79,6 +87,18 @@ service cloud.firestore {
         && travelRequired(request.resource.data.title,90) && travelRequired(request.resource.data.body,600);
       allow delete: if admin();
     }
+    function validDayPlan(date, d) {
+      return tripDate(date) && d.keys().hasOnly(['clue','morePlans'])
+        && travelText(d.clue, 400) && d.morePlans is bool;
+    }
+    match /calendarDrafts/{date} {
+      allow read: if admin();
+      allow create, update: if admin() && validDayPlan(date, request.resource.data);
+    }
+    match /tripDays/{date} {
+      allow read: if approved();
+      allow create, update: if admin() && validDayPlan(date, request.resource.data);
+    }
     match /tripInfo/hotel {
       allow get: if approved();
       allow create, update: if admin() && request.resource.data.keys().hasOnly(['name','address','reception','contact'])
@@ -109,8 +129,8 @@ service cloud.firestore {
     }
     function validFlight(d) {
       return d.keys().hasOnly(['code','airline','date','time','from','to','terminal','transfer'])
-        && travelRequired(d.code,30) && travelRequired(d.airline,80) && travelRequired(d.from,100)
-        && travelRequired(d.to,100) && travelText(d.terminal,80) && travelText(d.transfer,500)
+        && travelText(d.get('code',''),30) && travelText(d.get('airline',''),80) && travelText(d.get('from',''),100)
+        && travelText(d.get('to',''),100) && travelText(d.get('terminal',''),80) && travelText(d.get('transfer',''),500)
         && d.date is string && d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])')
         && travelTime(d.time);
     }
@@ -125,7 +145,8 @@ service cloud.firestore {
     match /packing/{uid}/items/{item} {
       allow read: if admin() || (approved() && owner(uid));
       allow create, update: if approved() && owner(uid)
-        && item.matches('([01]-[0-2]|[2-6]-[01])') && request.resource.data.keys().hasOnly(['checked'])
+        && (item in ['visa','vuelos'] || item.matches('([01]-[0-2]|[2-6]-[01])'))
+        && request.resource.data.keys().hasOnly(['checked'])
         && request.resource.data.checked == true;
       allow delete: if approved() && owner(uid);
     }
@@ -159,6 +180,114 @@ service cloud.firestore {
       allow create: if admin() && request.resource.data.keys().hasOnly(['note','request'])
         && request.resource.data.note is string && request.resource.data.note.size() <= 500
         && request.resource.data.request is string;
+    }
+    // La mesa familiar. Its public roster contains game data only.
+    function gameWallet(uid) { return /databases/$(database)/documents/familyPlayers/$(uid); }
+    function gameBet(uid, id) { return /databases/$(database)/documents/familyPlayers/$(uid)/familyBets/$(id); }
+    function gameQuestion(id) { return /databases/$(database)/documents/familyQuestions/$(id); }
+    function gameProposal(uid, slot) { return /databases/$(database)/documents/familyProposals/$(uid)/familySlots/$(slot); }
+    function gameText(value, limit) {
+      return value is string && value.size() <= limit && value.matches('(?s).*[^\\s].*');
+    }
+    function gameOption(options, i) { return options.size() <= i || gameText(options[i], 80); }
+    function gameFields(d) {
+      return gameText(d.prompt, 200) && gameText(d.criteria, 600) && d.closesAt is timestamp
+        && d.options is list && d.options.size() >= 2 && d.options.size() <= 8
+        && d.options.toSet().size() == d.options.size()
+        && gameOption(d.options, 0) && gameOption(d.options, 1) && gameOption(d.options, 2)
+        && gameOption(d.options, 3) && gameOption(d.options, 4) && gameOption(d.options, 5)
+        && gameOption(d.options, 6) && gameOption(d.options, 7);
+    }
+    function sameGameFields(a, b) {
+      return a.prompt == b.prompt && a.options == b.options && a.criteria == b.criteria && a.closesAt == b.closesAt;
+    }
+    function gameSubmitted(d) {
+      return d.keys().hasOnly(['prompt','options','criteria','closesAt','status','note'])
+        && gameFields(d) && d.closesAt > request.time && d.status == 'pending' && d.note == '';
+    }
+    match /familyProposals/{uid}/familySlots/{slot} {
+      allow read: if approved() && (owner(uid) || admin());
+      allow create: if approved() && owner(uid) && slot in ['1', '2'] && gameSubmitted(request.resource.data);
+      allow update: if (approved() && owner(uid) && resource.data.status in ['returned','rejected']
+          && gameSubmitted(request.resource.data))
+        || (admin() && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note'])
+          && travelText(request.resource.data.note, 300)
+          && (request.resource.data.status in ['returned','rejected']
+            || (request.resource.data.status == 'published'
+              && getAfter(gameQuestion(uid + '_' + slot)).data.status == 'open'
+              && sameGameFields(resource.data, getAfter(gameQuestion(uid + '_' + slot)).data))));
+    }
+    match /{path=**}/familySlots/{slot} { allow list: if admin(); }
+    function gamePublished(id, q) {
+      let proposal = gameProposal(q.owner, q.slot);
+      return q.keys().hasOnly(['owner','slot','prompt','options','criteria','closesAt','status','winner'])
+        && q.slot in ['1','2'] && id == q.owner + '_' + q.slot
+        && q.status == 'open' && q.winner == null && q.closesAt > request.time
+        && get(proposal).data.status == 'pending' && getAfter(proposal).data.status == 'published'
+        && sameGameFields(q, get(proposal).data);
+    }
+    function gameChoice(choice, options) { return choice is int && choice >= 0 && choice < options.size(); }
+    match /familyQuestions/{id} {
+      allow read: if approved();
+      allow create: if admin() && gamePublished(id, request.resource.data);
+      allow update: if admin() && resource.data.status in ['open','closed']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','winner'])
+        && ((request.resource.data.status in ['closed','cancelled'] && request.resource.data.winner == null)
+          || (request.resource.data.status == 'resolved' && gameChoice(request.resource.data.winner, resource.data.options)));
+    }
+    // The wallet identifies exactly one bet per mutation. Both sides must change together.
+    function stakeDelta(uid, id) {
+      let old = get(gameWallet(uid)).data;
+      let next = getAfter(gameWallet(uid)).data;
+      let stake = getAfter(gameBet(uid, id)).data.stake;
+      return !exists(gameBet(uid, id)) && stake in [5,10,20]
+        && next.lastQuestion == id && next.available == old.available - stake && next.available >= 0
+        && next.inPlay == old.inPlay + stake;
+    }
+    function payoutDelta(uid, id) {
+      let old = get(gameWallet(uid)).data;
+      let next = getAfter(gameWallet(uid)).data;
+      let bet = get(gameBet(uid, id)).data;
+      let q = get(gameQuestion(id)).data;
+      let outcome = q.status == 'cancelled' ? 'refunded' : q.winner == bet.choice ? 'won' : 'lost';
+      let credit = outcome == 'refunded' ? bet.stake : outcome == 'won' ? bet.stake * 2 : 0;
+      return q.status in ['resolved','cancelled'] && bet.status == 'pending'
+        && getAfter(gameBet(uid, id)).data.status == outcome && next.lastQuestion == id
+        && next.available == old.available + credit && next.inPlay == old.inPlay - bet.stake && next.inPlay >= 0;
+    }
+    function gameName(uid, name) {
+      let person = get(/databases/$(database)/documents/accounts/$(uid)).data;
+      return person.status == 'approved' && person.name == name;
+    }
+    match /familyPlayers/{uid} {
+      allow read: if approved();
+      allow create: if approved() && (owner(uid) || admin())
+        && request.resource.data.keys().hasOnly(['name','available','inPlay','lastQuestion'])
+        && gameName(uid, request.resource.data.name)
+        && request.resource.data.available == 100 && request.resource.data.inPlay == 0
+        && request.resource.data.available is int && request.resource.data.inPlay is int
+        && request.resource.data.lastQuestion == '';
+      allow update: if approved() && (
+        ((owner(uid) || admin()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && gameName(uid, request.resource.data.name))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available','inPlay','lastQuestion'])
+          && request.resource.data.available is int && request.resource.data.inPlay is int
+          && request.resource.data.lastQuestion is string && request.resource.data.lastQuestion.matches('[^/]{1,200}')
+          && ((owner(uid) && stakeDelta(uid, request.resource.data.lastQuestion))
+            || (admin() && payoutDelta(uid, request.resource.data.lastQuestion)))));
+    }
+    function gameOpenBet(id, d) {
+      let q = getAfter(gameQuestion(id)).data;
+      return q.status == 'open' && request.time < q.closesAt
+        && d.keys().hasOnly(['stake','choice','status','placedAt']) && d.stake is int && d.stake in [5,10,20]
+        && gameChoice(d.choice, q.options) && d.status == 'pending' && d.placedAt == request.time;
+    }
+    match /familyPlayers/{uid}/familyBets/{id} {
+      allow read: if approved() && (owner(uid) || admin());
+      allow create: if approved() && owner(uid) && gameOpenBet(id, request.resource.data) && stakeDelta(uid, id);
+      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','settledAt'])
+        && request.resource.data.settledAt == request.time && payoutDelta(uid, id);
     }
     // Unmatched paths and operations have no grant.
   }

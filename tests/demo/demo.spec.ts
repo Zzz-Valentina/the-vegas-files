@@ -97,6 +97,7 @@ test('desde el móvil se reparte, se abona, se corrige y se consulta por perfil'
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(base + 'demo/administradora');
+  await expect(page.getByRole('heading', { name: 'Hola, Iris', exact: true })).toBeVisible();
   await page.getByRole('link', { name: /Cuentas del grupo/ }).click();
   await page.getByRole('button', { name: 'Registrar cargo' }).click();
   await page.getByLabel('Concepto', { exact: true }).fill('Cena compartida de prueba');

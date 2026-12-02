@@ -5,7 +5,7 @@ import { collection, getDocs, updateDoc } from 'firebase/firestore';
 import { project, register } from './fixtures';
 
 const adminSections = ['Resumen', 'Itinerario', 'Invitadas', 'Cuentas', 'Más'];
-const guestSections = ['Inicio', 'Itinerario', 'Preparativos', 'Mi perfil'];
+const guestSections = ['Inicio', 'Itinerario', 'Preparativos', 'La mesa', 'Mi perfil'];
 function menu(page: Page, mobile: boolean) {
   return page.getByRole('navigation', {
     name: mobile ? 'Navegación inferior' : 'Navegación del viaje',
@@ -36,9 +36,10 @@ test('el panel, la portada y los enlaces antiguos mantienen el contexto en móvi
   const suffix = randomUUID();
   const adminEmail = 'admin-nav-' + suffix + '@example.test';
   const guestEmail = 'guest-nav-' + suffix + '@example.test';
+  const guestName = 'María del Carmen Valentina de la Vega y del Río';
   try {
     await register(page, request, 'Organizadora de prueba', adminEmail, randomUUID());
-    await register(guest, request, 'Viajera de prueba', guestEmail, randomUUID());
+    await register(guest, request, guestName, guestEmail, randomUUID());
     await env.withSecurityRulesDisabled(async (context) => {
       const accounts = (await getDocs(collection(context.firestore(), 'accounts'))).docs;
       const admin = accounts.find((s) => s.get('email') === adminEmail)!;
@@ -48,8 +49,14 @@ test('el panel, la portada y los enlaces antiguos mantienen el contexto en móvi
         updateDoc(traveler.ref, { status: 'approved' }),
       ]);
     });
-    await expect(page.getByRole('heading', { name: 'Hola, Organizadora.' })).toBeVisible();
-    await expect(guest.getByRole('heading', { name: 'Hola, Viajera.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hola, Organizadora de prueba', exact: true })).toBeVisible();
+    await guest.setViewportSize({ width: 320, height: 740 });
+    const greeting = guest.getByRole('heading', { name: 'Hola, ' + guestName, exact: true });
+    await expect(greeting).toBeVisible();
+    const width = await greeting.evaluate((el) => ({ box: el.clientWidth, text: el.scrollWidth }));
+    expect(width.text).toBeLessThanOrEqual(width.box + 1);
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await guest.setViewportSize({ width: 390, height: 844 });
     for (const mobile of [true, false]) {
       await page.setViewportSize({ width: mobile ? 390 : 1440, height: mobile ? 844 : 960 });
       await page.goto('/viaje');

@@ -1,0 +1,32 @@
+.family-table { max-width:860px; margin:auto; }
+.chip-balance { display:grid; grid-template-columns:auto 1fr 1fr; align-items:center; gap:1.1rem; padding:clamp(20px,4vw,36px); border:1px solid #51374c; border-radius:14px; background:radial-gradient(ellipse at 82% 0%,#67405c,transparent 70%),#292336; color:#fff1dc; }
+.chip-balance strong { font:italic 800 clamp(2.7rem,8vw,4.7rem)/1 var(--headline); }
+.chip-balance p { color:#f8c5d3; font-weight:600; }
+.chip-balance small { grid-column:1/-1; border-top:1px solid #796074; padding-top:.7rem; }
+.chip-emblem { width:clamp(48px,10vw,76px); aspect-ratio:1; display:grid; place-items:center; color:#ffc5cb; font-size:2rem; border:6px dashed #e2a5af; border-radius:50%; box-shadow:inset 0 0 0 3px #553c52, inset 0 0 0 4px #e6b39a; transform:rotate(-12deg); }
+.table-section { margin-top:1.6rem; }
+.table-section h2 { margin-bottom:.45rem; }
+.game-example,.game-question > small { color:var(--muted); }
+.question-list,.game-form,.game-manage[open] { display:grid; gap:.9rem; }
+.game-form,.question-list,.game-manage { margin-top:1rem; }
+.game-form,.game-manage,.game-review { min-width:0; }
+.game-form label,.game-manage label,.game-review label { display:grid; gap:.35rem; margin:.2rem 0; font-weight:650; }
+.family-table :is(input,textarea,select) { width:100%; min-width:0; padding:.65rem; border:1px solid #b2a1ad; border-radius:6px; background:#fffaf6; color:var(--ink); }
+.family-table :is(h3,p,summary,li,strong) { overflow-wrap:anywhere; }
+.game-question h3,.game-review h3 { margin:.3rem 0; }
+.game-stakes { display:flex; gap:.6rem; border:none; margin:0; padding:0; }
+.game-stakes legend { padding:0; margin-bottom:.35rem; }
+.game-stakes button { border:3px dashed #dab2be; border-radius:50%; width:44px; height:44px; background:#fff7ec; font-weight:700; }
+.game-stakes button[aria-pressed=true] { background:#613b56; color:#ffeacb; }
+.game-buttons { display:flex; flex-wrap:wrap; gap:.5rem; }
+.game-form > .button { justify-self:start; }
+.family-table summary { padding-block:.8rem; font-weight:650; }
+.proposal-slot,.game-review + .game-review,.game-manage { border-top:1px solid var(--line); }
+.game-review { padding-top:1rem; }
+.game-ranking { list-style:none; margin:.6rem 0 0; padding:0; }
+.game-ranking li { display:grid; grid-template-columns:2ch 1fr auto; gap:.8rem; padding:.65rem 0; border-top:1px solid var(--line); }
+.game-ranking li b { color:#85445e; }
+.game-slip,.game-outcome { padding:.85rem 1rem; margin-top:.75rem; background:#f3e8ec; border-radius:6px; }
+.game-slip.won { background:#f7e6bd; animation:prize-glow 1s ease-out; }
+@keyframes prize-glow { from { box-shadow:0 0 0 4px #e8ad54; } to { box-shadow:0 0 0 0 transparent; } }
+@media(prefers-reduced-motion:reduce) { .game-slip.won { animation:none; } }

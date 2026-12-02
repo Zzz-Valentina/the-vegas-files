@@ -180,6 +180,12 @@ test('checklist individual con campos permitidos y denegación por defecto', asy
   const guest = db('guest'),
     own = doc(guest, 'packing/guest/items/0-0');
   await assertSucceeds(setDoc(own, { checked: true }));
+  for (const id of ['visa', 'vuelos']) {
+    const item = doc(guest, 'packing/guest/items/' + id);
+    await assertSucceeds(setDoc(item, { checked: true }));
+    await assertSucceeds(deleteDoc(item));
+  }
+  await assertFails(setDoc(doc(guest, 'packing/guest/items/proximamente'), { checked: true }));
   await assertFails(setDoc(own, { checked: true, extra: 1 }));
   await assertFails(setDoc(doc(guest, 'packing/bride/items/0-0'), { checked: true }));
   await assertFails(list(db('bride'), 'packing/guest/items'));

@@ -14,6 +14,7 @@ import {
   collection,
   collectionGroup,
   deleteDoc,
+  runTransaction,
 } from 'firebase/firestore';
 const projectId = 'demo-vegas-files-test';
 let env;
@@ -51,6 +52,27 @@ const users = {
   blocked: ['invitada', 'disabled'],
 };
 const uid = (id) => 'tv-' + id;
+test('el número se asigna una vez incluso en dos sesiones y la vista de organización solo lo lee', async () => {
+  const path = 'luckyPasses/' + uid('guest');
+  const first = db('guest'), second = db('guest'), organizer = db('organizer');
+  for (const number of [0, 37, 2.5])
+    await assertFails(setDoc(doc(first, path), { number }));
+  await assertFails(setDoc(doc(organizer, path), { number: 9 }));
+  await assertFails(setDoc(doc(db('waiting'), 'luckyPasses/' + uid('waiting')), { number: 2 }));
+  const reveal = (client, value) => runTransaction(client, async tx => {
+    const ref = doc(client, path);
+    const previous = await tx.get(ref);
+    if (previous.exists()) return previous.get('number');
+    tx.set(ref, { number: value });
+    return value;
+  });
+  const [a, b] = await Promise.all([reveal(first, 9), reveal(second, 36)]);
+  assert.equal(a, b);
+  assert.equal((await getDoc(doc(organizer, path))).get('number'), a);
+  await assertFails(setDoc(doc(first, path), { number: 1 }));
+  await assertFails(deleteDoc(doc(first, path)));
+  await assertFails(getDoc(doc(db('bride'), path)));
+});
 function db(id, verified = true) {
   return env
     .authenticatedContext(uid(id), { email: uid(id) + '@example.test', email_verified: verified })
@@ -83,6 +105,14 @@ test('solo la titular aprobada y organización pueden gestionar un vuelo', async
   const self = db('guest'),
     admin = db('organizer');
   await assertSucceeds(setDoc(doc(self, path), flight));
+  const withoutNumber = { date: '2027-03-29', time: '10:00' };
+  const departure = doc(self, 'travelers', uid('guest'), 'flights', 'salida');
+  await assertSucceeds(setDoc(departure, withoutNumber));
+  await assertSucceeds(setDoc(departure, { ...withoutNumber, code: '' }));
+  await assertFails(setDoc(departure, { ...withoutNumber, code: 123 }));
+  await assertFails(setDoc(departure, { date: withoutNumber.date }));
+  await assertFails(setDoc(departure, { time: withoutNumber.time }));
+  await assertSucceeds(deleteDoc(departure));
   await assertSucceeds(getDoc(doc(self, path)));
   await assertSucceeds(setDoc(doc(admin, path), { ...flight, time: '18:10' }));
   await assertSucceeds(getDocs(collectionGroup(admin, 'flights')));

@@ -4,6 +4,7 @@ import { plannedParticipants } from '../data/trip';
 import { Link } from 'react-router-dom';
 import { DemoPicker, Footer } from '../components/Chrome';
 import { Icon, Spark } from '../components/Icon';
+import StripArtwork from '../components/StripArtwork';
 
 const files = [
   {
@@ -41,14 +42,7 @@ export function Landing({ base, cta, admin }: { base?: string; cta?: string; adm
     <>
       <main id="contenido" tabIndex={-1} className="landing">
         <section className="hero" aria-labelledby="cover-title">
-          <picture className="hero-art">
-            <source media="(max-width: 640px)" srcSet={art('strip-mobile.webp')} />
-            <img
-              src={art('strip-sunset.webp')}
-              alt="Ilustración del Strip de Las Vegas al atardecer con palmeras y un gran letrero de carretera"
-              fetchPriority="high"
-            />
-          </picture>
+          <StripArtwork />
           <div className="hero-shade" />
           <div className="hero-inner">
             <div className="hero-copy">

@@ -5,16 +5,18 @@ import { useGuest } from '../data/GuestContext';
 import { demoEnabled } from '../data/environment';
 import { FlightEditor } from '../components/TravelEditor';
 import { BrideClue, BrideLetter } from '../components/BrideNotes';
-import { categories, days, roleNames, type Leg } from '../data/trip';
+import { days, roleNames, type Leg } from '../data/trip';
+import { categories, preparedCount, totalTasks } from '../data/packing';
 import { daysToTrip, vegasDate, nextPublic, shortDate } from '../data/selectors';
 import { Icon, Spark } from '../components/Icon';
 import { DemoPicker, useClock } from '../components/Chrome';
 import { Empty, EventCard, FlightDetail, Progress, Title } from '../components/TripUI';
 import { CalendarDays, PublishedEvent } from '../components/Agenda';
+import { ParticipantHero } from '../components/ParticipantHero';
+import { LuckyPass } from '../components/LuckyPass';
 
-const totalTasks = categories.reduce((total, category) => total + category.items.length, 0);
 export function GuestHome() {
-  const { person, role, events, checked, notices, base, myFlights, welcome } = useGuest();
+  const { person, role, events, checked, notices, base, myFlights, welcome, preview } = useGuest();
   const name = person.name.split(' ')[0];
   const now = useClock();
   const countdown = daysToTrip(now);
@@ -24,7 +26,7 @@ export function GuestHome() {
   const firstSurprise = events.find((e) => e.status !== 'visible');
   return (
     <div className="guest-home">
-      <div className={'welcome ' + (bride ? 'bride' : '')}>
+      {demoEnabled ? <div className={'welcome ' + (bride ? 'bride' : '')}>
         <img src={art((bride ? 'lounge' : 'desert') + '.webp')} alt="" />
         <div className="welcome-copy">
           <p className="eyebrow">
@@ -34,7 +36,7 @@ export function GuestHome() {
           <h1>{bride ? 'Vegas es tuya, ' + name + '.' : 'Hola, ' + name + '.'}</h1>
           <p>
             {bride
-              ? 'Tus amigas, una ciudad y un viaje preparado para ti.'
+              ? 'Tu familia, una ciudad y un viaje preparado para ti.'
               : 'Tu aventura en Las Vegas empieza aquí.'}
           </p>
           <span className="welcome-date">25 — 29 MARZO 2027</span>
@@ -49,7 +51,8 @@ export function GuestHome() {
                 : 'viaje finalizado'}
           </span>
         </div>
-      </div>
+      </div> : <ParticipantHero name={person.id ? person.name.trim() : ''} bride={bride} now={now} />}
+      <div className="guest-itinerary-content">
       {bride && <>
         <BrideClue title={welcome?.clueTitle} body={welcome?.clue} />
         <BrideLetter title={welcome?.letterTitle} body={welcome?.letter} signature={welcome?.signature} />
@@ -59,6 +62,7 @@ export function GuestHome() {
         <Link to={base + '/itinerario'}>Ver itinerario</Link>
       </div>
       {next ? <PublishedEvent event={next} surface="home" /> : <Empty>Todavía no hay un próximo evento publicado.</Empty>}
+      {!demoEnabled && <LuckyPass key={person.id} uid={person.id} preview={preview} />}
       <div className="section-title"><h2>Tu viaje de un vistazo</h2><Spark size={25} /></div>
       <div className="summary-grid">
         <Link className="summary-card" to={base + '/vuelos'}>
@@ -69,10 +73,10 @@ export function GuestHome() {
           {flight ? (
             <>
               <strong>
-                {flight.from} <span>—</span> {flight.to}
+                {flight.from && flight.to ? flight.from + ' — ' + flight.to : 'Llegada a Las Vegas'}
               </strong>
               <p>
-                {flight.code} · {shortDate(flight.date)} · {flight.time}
+                {flight.code && flight.code + ' · '}{shortDate(flight.date)} · {flight.time} en Las Vegas
               </p>
             </>
           ) : (
@@ -88,17 +92,20 @@ export function GuestHome() {
             Mi maleta
           </span>
           <h3>Preparativos</h3>
-          <Progress done={checked.length} total={totalTasks} />
+          <Progress done={preparedCount(checked)} total={totalTasks} />
           <span className="card-link">
             Abrir checklist <Icon name="next" size={15} />
           </span>
         </Link>
       </div>
       <div className="utility-grid">
+        {!demoEnabled && <Link className="utility" to={base + '/mesa'}>
+          <Icon name="star" /><span><strong>La mesa familiar</strong><small>Fichas y predicciones</small></span><Icon name="next" size={16} />
+        </Link>}
         {(!bride || welcome?.clue || welcome?.letter) && <Link className="utility sealed" to={base + '/sorpresas'}>
           <Icon name={bride || !firstSurprise ? 'star' : 'lock'} />
           <span>
-            <strong>{bride ? 'Pistas para ' + name : 'Las sorpresas'}</strong>
+            <strong>{bride ? (demoEnabled ? 'Pistas para ' + name : 'Tus pistas') : 'Las sorpresas'}</strong>
             <small>
               {bride
                 ? 'Abre tus mensajes'
@@ -118,31 +125,32 @@ export function GuestHome() {
           <Icon name="next" size={16} />
         </Link>
       </div>
+      </div>
     </div>
   );
 }
 export function Itinerary() {
-  const { events } = useGuest();
+  const { events, dayPlans } = useGuest();
   return (
     <>
       <Title kicker="Agenda del viaje" title="El itinerario">
-        Del 25 al 29 de marzo. Todas las horas corresponden a Las Vegas.
+        Elige un día del viaje para ver su agenda. Todas las horas corresponden a Las Vegas.
       </Title>
-      <CalendarDays events={events} />
+      <CalendarDays events={events} plans={dayPlans} />
     </>
   );
 }
 export function Packing() {
   const { checked, toggleTask, packingStatus, savingTasks } = useGuest();
-  const [open, setOpen] = useState<string[]>(['Documentación']);
+  const [open, setOpen] = useState<string[]>(['documentacion']);
   return (
     <>
       <Title kicker="Antes de despegar" title="Los preparativos">
-        {toggleTask ? 'Prepara la maleta a tu ritmo. Marca cada artículo cuando esté listo.' : 'Consulta los preparativos de este pase.'}
+        Estamos preparando los detalles. Más indicaciones próximamente.
       </Title>
       <div className="packing-meter">
         <Icon name="bag" size={30} />
-        <Progress done={checked.length} total={totalTasks} />
+        <Progress done={preparedCount(checked)} total={totalTasks} />
       </div>
       <div className="category-list">
         {packingStatus && (
@@ -150,47 +158,47 @@ export function Packing() {
             {packingStatus}
           </span>
         )}
-        {categories.map((category, i) => {
-          const expanded = open.includes(category.name);
+        {categories.map((category) => {
+          const expanded = open.includes(category.id);
           return (
-            <div className="category" key={category.name}>
+            <div className="category" key={category.id}>
               <h2>
                 <button
                   className="disclosure"
                   aria-expanded={expanded}
-                  aria-controls={'tasks-' + i}
+                  aria-controls={'tasks-' + category.id}
                   onClick={() =>
                     setOpen((previous) =>
                       expanded
-                        ? previous.filter((v) => v !== category.name)
-                        : [...previous, category.name],
+                        ? previous.filter((v) => v !== category.id)
+                        : [...previous, category.id],
                     )
                   }
                 >
                   <Icon name={category.icon} />
                   <span>{category.name}</span>
-                  <small>
-                    {category.items.filter((_, n) => checked.includes(i + '-' + n)).length}/
-                    {category.items.length}
-                  </small>
+                  {category.items.length > 0 && (
+                    <small>
+                      {category.items.filter((item) => checked.includes(item.id)).length}/
+                      {category.items.length}
+                    </small>
+                  )}
                   <Icon name="down" size={16} />
                 </button>
               </h2>
-              <div id={'tasks-' + i} hidden={!expanded} className="tasks">
-                {category.items.map((item, n) => {
-                  const id = i + '-' + n;
-                  return (
-                    <label className="task" key={id}>
-                      <input
-                        type="checkbox"
-                        checked={checked.includes(id)}
-                        disabled={!toggleTask || savingTasks?.includes(id)}
-                        onChange={() => toggleTask?.(id)}
-                      />
-                      <span>{item}</span>
-                    </label>
-                  );
-                })}
+              <div id={'tasks-' + category.id} hidden={!expanded} className="tasks">
+                {category.items.map(({ id, label }) => (
+                  <label className="task" key={id}>
+                    <input
+                      type="checkbox"
+                      checked={checked.includes(id)}
+                      disabled={!toggleTask || savingTasks?.includes(id)}
+                      onChange={() => toggleTask?.(id)}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+                {category.upcoming && <p>{category.upcoming}</p>}
               </div>
             </div>
           );
@@ -213,7 +221,7 @@ export function PersonalFlights() {
           <div className="segmented">
             {(['llegada', 'salida'] as const).map((l) => (
               <button key={l} aria-pressed={leg === l} onClick={() => setLeg(l)}>
-                {l === 'llegada' ? 'Llegada' : 'Salida'}
+                {l === 'llegada' ? 'Llegada a Las Vegas' : 'Salida de Las Vegas'}
               </button>
             ))}
           </div>
@@ -225,6 +233,7 @@ export function PersonalFlights() {
           {saveFlight && (
             <FlightEditor
               key={leg}
+              leg={leg}
               flight={myFlights[leg]}
               onSave={(next, prev) => saveFlight(leg, next, prev)}
             />
@@ -246,7 +255,7 @@ export function Surprises() {
         title={bride ? 'Tus pistas' : 'Las sorpresas'}
       >
         {bride
-          ? 'Pequeños mensajes que tus amigas han dejado para ti.'
+          ? 'Pequeños mensajes que tu familia ha dejado para ti.'
           : 'La organizadora decide cuándo se abre cada archivo.'}
       </Title>
       {bride ? (
@@ -266,7 +275,7 @@ export function Surprises() {
       )}
       {bride && brideReveals.length > 0 && (
         <section className="bride-reveals">
-          <h2>Revelaciones para {person.name.split(' ')[0]}</h2>
+          <h2>{person.id ? 'Revelaciones para ' + (demoEnabled ? person.name.split(' ')[0] : 'Ana') : 'Revelaciones para la novia'}</h2>
           {brideReveals.map((e) => (
               <div key={e.id}>
                 <p className="eyebrow">{shortDate(e.date, true)}</p>
@@ -352,6 +361,7 @@ export function Profile({ children }: { children?: ReactNode } = {}) {
         <div className="profile-line" />
         <span>LAS VEGAS, NEVADA · MARCH 25–29, 2027</span>
       </section>
+      {!demoEnabled && <LuckyPass key={person.id} uid={person.id} preview={preview} />}
       <div className="utility-grid">
         <Link className="utility" to={base + '/vuelos'}>
           <Icon name="plane" />

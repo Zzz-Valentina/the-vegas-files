@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { Flight } from '../data/trip';
+import type { Flight, Leg } from '../data/trip';
 
 export interface TextField<T> {
   name: keyof T & string;
@@ -117,27 +117,23 @@ export function TravelEditor<T extends object>({
     </div>
   );
 }
-const flightFields: TextField<Flight>[] = [
-  { name: 'airline', label: 'Aerolínea', required: true, limit: 80 },
-  { name: 'code', label: 'Número de vuelo', required: true, limit: 30 },
-  { name: 'from', label: 'Origen', required: true, limit: 100 },
-  { name: 'to', label: 'Destino', required: true, limit: 100 },
-  { name: 'date', label: 'Fecha del vuelo', type: 'date', required: true },
-  { name: 'time', label: 'Hora en Las Vegas', type: 'time', required: true },
-  { name: 'terminal', label: 'Terminal', limit: 80 },
-  { name: 'transfer', label: 'Traslado', type: 'textarea', limit: 500 },
-];
 export function FlightEditor({
+  leg,
   flight,
   onSave,
 }: {
+  leg: Leg;
   flight?: Flight;
   onSave: (next: Flight, previous?: Flight) => Promise<void>;
 }) {
   return (
     <TravelEditor
       title={flight ? 'Editar vuelo' : 'Registrar vuelo'}
-      fields={flightFields}
+      fields={[
+        { name: 'date', label: 'Fecha de ' + leg, type: 'date', required: true },
+        { name: 'time', label: 'Hora de ' + leg + ' (hora local de Las Vegas)', type: 'time', required: true },
+        { name: 'code', label: 'Número de vuelo — opcional', limit: 30 },
+      ]}
       value={flight}
       onSave={onSave}
     />

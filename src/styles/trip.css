@@ -427,12 +427,20 @@ progress::-moz-progress-bar {
   color: #885670;
 }
 .disclosure small {
-  margin-left: auto;
   font: 700 0.8rem var(--mono);
   color: var(--muted);
 }
+.disclosure > span {
+  margin-right: auto;
+  text-align: left;
+}
 .tasks {
   padding: 0 17px 9px;
+}
+.tasks > p {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--muted);
 }
 .task {
   display: flex;

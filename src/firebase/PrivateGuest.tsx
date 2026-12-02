@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { GuestContext, type Hotel, type BrideWelcome } from '../data/GuestContext';
 import type { EventView } from '../data/selectors';
+import type { DayPlans } from '../data/calendar';
+import { watchCalendar } from './calendar';
 import { roleNames, type Notice } from '../data/trip';
 import { rename, type Account } from './accounts';
 import {
@@ -28,6 +30,7 @@ export function PrivateGuest({
   const audience = preview ? preview.audience : (account.role as Audience);
   const uid = account?.id;
   const [events, setEvents] = useState<EventView[]>([]);
+  const [dayPlans, setDayPlans] = useState<DayPlans>({});
   const [notices, setNotices] = useState<Notice[]>([]);
   const [flights, setFlights] = useState<GroupFlight[]>([]);
   const [checked, setChecked] = useState<string[]>([]);
@@ -43,6 +46,7 @@ export function PrivateGuest({
       );
     const stops = [
       watchEvents(audience, setEvents, fail),
+      watchCalendar('tripDays', setDayPlans, fail),
       watchNotices(audience, setNotices, fail),
       ...(uid ? [watchFlights(uid, setFlights, fail), watchPacking(uid, setChecked, fail)] : []),
       watchHotel(setHotel, fail),
@@ -93,6 +97,7 @@ export function PrivateGuest({
             ? (leg, next, previous) => saveFlight(uid, leg, next, previous)
             : undefined,
         events: events.map((e) => ({ ...e, forBride: audience === 'novia' })),
+        dayPlans,
         myFlights: Object.fromEntries(flights.map((f) => [f.leg, f.flight])),
         toggleTask: preview ? undefined : toggleTask,
         packingStatus,

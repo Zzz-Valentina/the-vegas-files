@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { OrganizationSummary, PersonCard } from '../components/Organization';
 import { PrivateLedgerPage } from '../ledger/PrivateLedgerPage';
 import { Icon } from '../components/Icon';
+import CalendarEditor from '../components/CalendarEditor';
 import { TravelEditor, FlightEditor, type TextField } from '../components/TravelEditor';
 import type { Hotel } from '../data/GuestContext';
 import { Empty, Title, FlightDetail } from '../components/TripUI';
@@ -446,6 +447,7 @@ export function PrivateAdmin({ account, section }: { account: Account; section?:
           <Title kicker="Control de revelaciones" title="El itinerario">
             La publicación crea una copia con los campos que elijas para cada público.
           </Title>
+          <CalendarEditor />
           <AudienceSelect value={audience} change={setAudience} />
           <TravelEditor
             title="Crear actividad"
@@ -527,6 +529,7 @@ export function PrivateAdmin({ account, section }: { account: Account; section?:
               {people.some((p) => p.id === selectedUid && p.status === 'approved') && (
                 <FlightEditor
                   key={selectedUid + leg}
+                  leg={leg}
                   flight={flights.find((f) => f.uid === selectedUid && f.leg === leg)?.flight}
                   onSave={(next, prev) => saveFlight(selectedUid, leg, next, prev)}
                 />
@@ -553,13 +556,17 @@ export function PrivateAdmin({ account, section }: { account: Account; section?:
             f.leg === 'llegada' &&
             Date.parse(f.flight.date + 'T' + f.flight.time + ':00-07:00') >= now.getTime(),
         )
-        .map((f) => f.flight)
+        .map(({ uid, flight }) => ({
+          ...flight,
+          arrivalId: flight.code ? flight.date + '/' + flight.code : uid,
+          travelerName: flight.code ? undefined : people.find((person) => person.id === uid)?.name,
+        }))
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-      const unique = [...new Map(arrivals.map((f) => [f.date + f.code, f])).values()];
+      const unique = [...new Map(arrivals.map((f) => [f.arrivalId, f])).values()];
       content = (
         <OrganizationSummary
           base="/viaje"
-          name={account.name.split(' ')[0]}
+          name={account.name}
           total={people.length}
           approvedCount={people.filter((p) => p.status === 'approved').length}
           pendingCount={people.filter((p) => p.status === 'pending').length}

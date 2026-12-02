@@ -70,12 +70,13 @@ function eventFrom(snap: QueryDocumentSnapshot): EventView {
 }
 function flightFrom(snap: QueryDocumentSnapshot): GroupFlight {
   const d = snap.data();
-  for (const field of ['code', 'airline', 'date', 'time', 'from', 'to', 'terminal', 'transfer']) {
-    if (typeof d[field] !== 'string') throw new Error('Vuelo incompleto.');
+  for (const field of ['code', 'airline', 'from', 'to', 'terminal', 'transfer']) {
+    if (field in d && typeof d[field] !== 'string') throw new Error('Campo de vuelo inválido.');
   }
   if (
     !['llegada', 'salida'].includes(snap.id) ||
     !/^\d{4}-\d{2}-\d{2}$/.test(d.date) ||
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time) ||
     !Number.isFinite(Date.parse(d.date))
   )
     throw new Error('Vuelo inválido.');
@@ -194,7 +195,11 @@ async function saveVersion<T extends object>(
 }
 export const saveHotel = (next: Hotel, prev?: Hotel) => saveVersion(hotelRef(), next, prev);
 export const saveFlight = (uid: string, leg: Leg, next: Flight, prev?: Flight) =>
-  saveVersion(doc(firebaseServices().db, 'travelers', uid, 'flights', leg), next, prev);
+  saveVersion(
+    doc(firebaseServices().db, 'travelers', uid, 'flights', leg),
+    { date: next.date, time: next.time, code: next.code ?? '' },
+    prev && { date: prev.date, time: prev.time, code: prev.code ?? '' },
+  );
 export function originalDraft(event: OriginalEvent): EventDraft {
   return {
     date: event.date,

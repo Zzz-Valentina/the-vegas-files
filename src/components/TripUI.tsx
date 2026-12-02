@@ -61,12 +61,13 @@ export function EventCard({ event }: { event: EventView }) {
             : 'Actividad publicada'}
         </span>
         <h3>{event.title ?? 'Una sorpresa por descubrir'}</h3>
+        {event.status === 'partial' && !event.time && <p>Horario por revelar</p>}
         {(event.time || event.place) && (
           <div className="meta-row">
             {event.time && (
               <span>
                 <Icon name="clock" size={15} />
-                {event.time}
+                {event.time} · hora de Las Vegas
               </span>
             )}
             {event.place && (
@@ -93,31 +94,29 @@ export function EventCard({ event }: { event: EventView }) {
 export function FlightDetail({ flight, leg }: { flight: Flight; leg: 'llegada' | 'salida' }) {
   return (
     <div className="flight-detail">
-      <div className="flight-route">
+      {flight.from && flight.to && <div className="flight-route">
         <strong>{flight.from}</strong>
         <span>
           <Icon name="plane" size={21} />
         </span>
         <strong>{flight.to}</strong>
-      </div>
-      <p>
-        {flight.airline} <b>·</b> {flight.code}
-      </p>
+      </div>}
+      {(flight.airline || flight.code) && <p>{[flight.airline, flight.code].filter(Boolean).join(' · ')}</p>}
       <dl className="facts">
         <div>
           <dt>{leg === 'llegada' ? 'Aterrizaje en LAS' : 'Despegue de LAS'}</dt>
           <dd>
-            {shortDate(flight.date)} · {flight.time}
+            {shortDate(flight.date)} · {flight.time} (hora local de Las Vegas)
           </dd>
         </div>
-        <div>
+        {flight.terminal && <div>
           <dt>Terminal en LAS</dt>
           <dd>{flight.terminal}</dd>
-        </div>
-        <div>
+        </div>}
+        {flight.transfer && <div>
           <dt>Traslado</dt>
           <dd>{flight.transfer}</dd>
-        </div>
+        </div>}
       </dl>
     </div>
   );

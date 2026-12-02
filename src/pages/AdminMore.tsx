@@ -3,6 +3,8 @@ import { Icon } from '../components/Icon';
 import { Title } from '../components/TripUI';
 
 const sections = [
+  ['mesa', 'La mesa familiar', 'Predicciones, fichas y resultados', 'star'],
+  ['mi-pase', 'Mi perfil', 'Mi pase y mi número de la suerte', 'user'],
   ['vuelos', 'Vuelos', 'Llegadas y salidas del grupo', 'plane'],
   ['anuncios', 'Avisos', 'Mensajes para las participantes', 'bell'],
   ['informacion', 'Información del viaje', 'Alojamiento y contactos', 'pin'],

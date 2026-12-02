@@ -86,7 +86,7 @@ export const initialEvents: TripEvent[] = [
     title: 'Sesión de vinilos en la suite',
     place: 'Suite de la organizadora',
     dress: 'Tu conjunto favorito',
-    description: 'Cada amiga ha escogido una canción para contar una historia.',
+    description: 'Cada persona de la familia ha escogido una canción para contar una historia.',
     status: 'hidden',
     fields: [],
   },
@@ -94,7 +94,7 @@ export const initialEvents: TripEvent[] = [
     id: 'brunch',
     date: days[3],
     time: '11:00',
-    title: 'Brunch entre amigas',
+    title: 'Brunch en familia',
     place: 'Café Lucero',
     dress: 'Casual',
     description:
@@ -135,14 +135,14 @@ export const initialPeople: Person[] = [
 ];
 export type Leg = 'llegada' | 'salida';
 export interface Flight {
-  code: string;
-  airline: string;
+  code?: string;
+  airline?: string;
   date: string;
   time: string;
-  from: string;
-  to: string;
-  terminal: string;
-  transfer: string;
+  from?: string;
+  to?: string;
+  terminal?: string;
+  transfer?: string;
 }
 export const flights: Record<Leg, Flight[]> = {
   llegada: [
@@ -210,35 +210,6 @@ export const flights: Record<Leg, Flight[]> = {
     },
   ],
 };
-export const categories = [
-  {
-    name: 'Documentación',
-    icon: 'file',
-    items: ['Pasaporte vigente', 'Documentos de entrada revisados', 'Reserva del hotel a mano'],
-  },
-  {
-    name: 'Ropa',
-    icon: 'hanger',
-    items: ['Conjunto para la primera noche', 'Una prenda de abrigo', 'Un detalle rosa'],
-  },
-  { name: 'Calzado', icon: 'bag', items: ['Zapatillas cómodas', 'Zapatos para salir'] },
-  {
-    name: 'Belleza y cuidado personal',
-    icon: 'star',
-    items: ['Protector solar', 'Neceser de viaje'],
-  },
-  { name: 'Electrónica', icon: 'bolt', items: ['Cargador del móvil', 'Adaptador de enchufe'] },
-  {
-    name: 'Salud y artículos personales',
-    icon: 'heart',
-    items: ['Medicación personal', 'Botella reutilizable'],
-  },
-  {
-    name: 'Pendientes antes de viajar',
-    icon: 'check',
-    items: ['Hacer el check-in del vuelo', 'Descargar las reservas'],
-  },
-] as const;
 export const seedChecks = ['0-0', '0-2', '1-1', '2-0'];
 export interface Notice {
   audience?: Audience;

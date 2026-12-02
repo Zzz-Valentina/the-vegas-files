@@ -21,14 +21,14 @@ export function OrganizationSummary({
   approvedCount: number;
   pendingCount: number;
   eventCount: number;
-  arrivals: Flight[];
+  arrivals: (Flight & { arrivalId?: string; travelerName?: string })[];
   notices: Notice[];
 }) {
   return (
     <>
       <div className="org-welcome">
         <img src={art('desert.webp')} alt="" />
-        <Title kicker="Pase de organizadora" title={'Hola, ' + name + '.'}>
+        <Title kicker="Pase de organizadora" title={'Hola, ' + name}>
           25–29 de marzo de 2027 · {plannedParticipants} participantes previstas
         </Title>
       </div>
@@ -54,12 +54,12 @@ export function OrganizationSummary({
       <div className="panel">
         {arrivals.length ? (
           arrivals.map((f) => (
-            <div className="admin-arrival" key={f.code}>
+            <div className="admin-arrival" key={f.arrivalId ?? f.code}>
               <strong>{f.time}</strong>
               <span>
-                {f.from} — {f.to}
+                {f.travelerName || (f.from && f.to ? f.from + ' — ' + f.to : 'Llegada a Las Vegas')}
                 <small>
-                  {shortDate(f.date)} · {f.code}
+                  {shortDate(f.date)} · hora local de Las Vegas{f.code && ' · ' + f.code}
                 </small>
               </span>
               {f.terminal && <span>T{f.terminal}</span>}

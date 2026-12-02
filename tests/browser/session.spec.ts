@@ -41,7 +41,7 @@ test('alta, confirmación, aprobación móvil, sesión, rol, desactivación y re
         internalNotes: 'SOLO_ORGANIZACION',
       });
     });
-    await expect(admin.getByRole('heading', { name: 'Hola, Iris.' })).toBeVisible();
+    await expect(admin.getByRole('heading', { name: 'Hola, Iris Prueba', exact: true })).toBeVisible();
     await register(page, request, 'Luna Prueba', email, password);
     await page.goto('/viaje/itinerario');
     await expect(page.getByRole('heading', { name: 'Cuenta pendiente' })).toBeVisible();
@@ -65,7 +65,7 @@ test('alta, confirmación, aprobación móvil, sesión, rol, desactivación y re
     await expect(page.getByText('Nombre guardado.')).toBeVisible();
     await expect(card.getByRole('heading', { name: 'Lucía Prueba' })).toBeVisible();
     await login(secondPage, email, password);
-    await expect(secondPage.getByRole('heading', { name: 'Hola, Lucía.' })).toBeVisible();
+    await expect(secondPage.getByRole('heading', { name: 'Hola, Lucía Prueba', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /Mis cuentas/ }).click();
     await expect(page.getByRole('heading', { name: 'Mis cuentas' })).toBeVisible();
     await admin.goto('/viaje/cuentas');
@@ -98,7 +98,7 @@ test('alta, confirmación, aprobación móvil, sesión, rol, desactivación y re
     await card.getByLabel('Rol del pase').selectOption('novia');
     await card.getByRole('button', { name: 'Guardar rol' }).click();
     await page.goto('/viaje');
-    await expect(page.getByRole('heading', { name: 'Vegas es tuya, Lucía.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vegas es tuya, Ana', exact: true })).toBeVisible();
     await page.goto('/viaje/sorpresas');
     await expect(page.getByRole('heading', { name: 'Tus pistas' })).toBeVisible();
     await expect(page.getByText('Cena de ensayo')).toHaveCount(0);
@@ -129,10 +129,10 @@ test('alta, confirmación, aprobación móvil, sesión, rol, desactivación y re
       .getByRole('navigation', { name: 'Navegación inferior' })
       .getByText('Preparativos')
       .click();
-    await page.getByLabel('Pasaporte vigente').check();
+    await page.getByLabel('Pasaporte', { exact: true }).check();
     await expect(page.getByText('Maleta actualizada.')).toBeAttached();
     await page.reload();
-    await expect(page.getByLabel('Pasaporte vigente')).toBeChecked();
+    await expect(page.getByLabel('Pasaporte', { exact: true })).toBeChecked();
     await admin
       .getByRole('navigation', { name: 'Navegación inferior' })
       .getByText('Invitadas')

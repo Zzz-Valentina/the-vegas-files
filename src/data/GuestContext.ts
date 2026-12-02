@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { Flight, Leg, Notice, Role } from './trip';
 import type { EventView } from './selectors';
+import type { DayPlans } from './calendar';
 export interface Hotel {
   name: string;
   address: string;
@@ -20,6 +21,7 @@ export interface GuestData {
   base: string;
   preview?: boolean;
   events: (EventView & { forBride?: boolean })[];
+  dayPlans?: DayPlans;
   notices: Notice[];
   myFlights: Partial<Record<Leg, Flight>>;
   hotel?: Hotel;

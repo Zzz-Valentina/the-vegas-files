@@ -64,9 +64,9 @@ test('dos cuentas conservan sus saldos individuales tras corregir un abono desde
     const [first, other] = participants
       .map((person) => ({ ...person, id: ids.get(person.email)! }))
       .sort((a, b) => (a.id < b.id ? -1 : 1));
-    await expect(page.getByRole('heading', { name: 'Hola, Organizadora.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hola, Organizadora Prueba', exact: true })).toBeVisible();
     await login(second, email, password);
-    await expect(second.getByRole('heading', { name: 'Hola, Organizadora.' })).toBeVisible();
+    await expect(second.getByRole('heading', { name: 'Hola, Organizadora Prueba', exact: true })).toBeVisible();
     await page.goto('/viaje/cuentas');
     await page.getByRole('button', { name: 'Registrar cargo' }).click();
     await page.getByLabel('Concepto', { exact: true }).fill(concept);
