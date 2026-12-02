@@ -2,6 +2,12 @@ import { expect, type Page, type APIRequestContext } from '@playwright/test';
 
 export const project = 'demo-vegas-files-test';
 export const authEmulator = 'http://127.0.0.1:9197';
+export async function expectTableUnavailable(page: Page) {
+  await expect(page.locator('a[href$="/mesa"], a[href$="/mesa/"]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /La mesa/i })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /La mesa familiar|Preguntas de la familia/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /La mesa|Confirmar apuesta|Revisar apuesta|Enviar a revisión/i })).toHaveCount(0);
+}
 export async function codeFor(request: APIRequestContext, email: string, kind: string) {
   let code = '';
   await expect

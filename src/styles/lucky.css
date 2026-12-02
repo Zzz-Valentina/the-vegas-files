@@ -1,8 +1,7 @@
 .lucky-pass { display:flex; align-items:center; flex-wrap:wrap; gap:1.4rem; margin-block:1.8rem; padding:clamp(20px,4vw,36px); border:1px solid #d5bbc8; border-radius:12px; background:linear-gradient(115deg,#f7dfdf,#f5eaf2 65%,#fdf4e5); }
 .lucky-copy { flex:1 1 16rem; min-width:0; }
 .lucky-copy h2 { margin:.4rem 0; }
-.lucky-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem 1rem; margin-top:.8rem; }
-.lucky-skip { background:none; border:none; text-decoration:underline; padding:.7rem 0; }
+.lucky-copy > .button { margin-top:.8rem; }
 .wheel-frame { position:relative; width:150px; height:150px; flex:none; }
 .wheel-frame::after { content:''; position:absolute; top:-5px; left:calc(50% - 7px); border-inline:7px solid transparent; border-top:16px solid #5d243e; }
 .vegas-wheel { position:absolute; inset:0; border:5px double #f9dbab; border-radius:50%; background:repeating-conic-gradient(from -5deg,#783953 0 10deg,#35304a 10deg 20deg); box-shadow:0 0 0 2px #533b4e; transition:transform 1.75s cubic-bezier(.13,.5,.13,1); display:grid; place-items:center; }

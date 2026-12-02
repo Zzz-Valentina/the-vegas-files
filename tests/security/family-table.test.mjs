@@ -117,12 +117,18 @@ async function totals(db, uid) {
   return [snap.get('available'), snap.get('inPlay')];
 }
 before(async () => {
+  // Exercise the dormant rules in their own emulator namespace. The actual release is tested separately.
+  const releaseRules = await readFile(new URL('../../firestore.rules', import.meta.url), 'utf8');
+  const enabledRules = releaseRules.replace(
+    'function familyTableEnabled() { return false; }',
+    'function familyTableEnabled() { return true; }',
+  );
   env = await initializeTestEnvironment({
-    projectId: 'demo-vegas-files-test',
+    projectId: 'demo-vegas-family-active',
     firestore: {
       host: '127.0.0.1',
       port: 8187,
-      rules: await readFile(new URL('../../firestore.rules', import.meta.url), 'utf8'),
+      rules: enabledRules,
     },
   });
   await user(organizer, 'administradora');

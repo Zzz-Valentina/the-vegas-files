@@ -4,7 +4,6 @@ import { useGuest } from '../data/GuestContext';
 import { EditName } from '../firebase/PrivateGuest';
 import type { Account } from '../firebase/accounts';
 import { PersonalLedger } from '../ledger/LedgerPage';
-import { FamilyTable } from '../game/FamilyTable';
 import { PrivateLedgerPage } from '../ledger/PrivateLedgerPage';
 import { GuestHome, Info, Itinerary, Packing, PersonalFlights, Profile, Surprises } from './Guest';
 
@@ -23,8 +22,6 @@ export function GuestSection({
       return <GuestHome />;
     case 'itinerario':
       return <Itinerary />;
-    case 'mesa':
-      return <FamilyTable key={base} uid={account?.id} preview={preview} />;
     case 'preparativos':
       return <Packing />;
     case 'vuelos':

@@ -99,9 +99,6 @@ export function GuestHome() {
         </Link>
       </div>
       <div className="utility-grid">
-        {!demoEnabled && <Link className="utility" to={base + '/mesa'}>
-          <Icon name="star" /><span><strong>La mesa familiar</strong><small>Fichas y predicciones</small></span><Icon name="next" size={16} />
-        </Link>}
         {(!bride || welcome?.clue || welcome?.letter) && <Link className="utility sealed" to={base + '/sorpresas'}>
           <Icon name={bride || !firstSurprise ? 'star' : 'lock'} />
           <span>

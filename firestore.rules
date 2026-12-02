@@ -181,6 +181,8 @@ service cloud.firestore {
         && request.resource.data.note is string && request.resource.data.note.size() <= 500
         && request.resource.data.request is string;
     }
+    // Paused for all application clients until the game is published again.
+    function familyTableEnabled() { return false; }
     // La mesa familiar. Its public roster contains game data only.
     function gameWallet(uid) { return /databases/$(database)/documents/familyPlayers/$(uid); }
     function gameBet(uid, id) { return /databases/$(database)/documents/familyPlayers/$(uid)/familyBets/$(id); }
@@ -206,9 +208,9 @@ service cloud.firestore {
         && gameFields(d) && d.closesAt > request.time && d.status == 'pending' && d.note == '';
     }
     match /familyProposals/{uid}/familySlots/{slot} {
-      allow read: if approved() && (owner(uid) || admin());
-      allow create: if approved() && owner(uid) && slot in ['1', '2'] && gameSubmitted(request.resource.data);
-      allow update: if (approved() && owner(uid) && resource.data.status in ['returned','rejected']
+      allow read: if familyTableEnabled() && approved() && (owner(uid) || admin());
+      allow create: if familyTableEnabled() && approved() && owner(uid) && slot in ['1', '2'] && gameSubmitted(request.resource.data);
+      allow update: if familyTableEnabled() && ((approved() && owner(uid) && resource.data.status in ['returned','rejected']
           && gameSubmitted(request.resource.data))
         || (admin() && resource.data.status == 'pending'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note'])
@@ -216,9 +218,9 @@ service cloud.firestore {
           && (request.resource.data.status in ['returned','rejected']
             || (request.resource.data.status == 'published'
               && getAfter(gameQuestion(uid + '_' + slot)).data.status == 'open'
-              && sameGameFields(resource.data, getAfter(gameQuestion(uid + '_' + slot)).data))));
+              && sameGameFields(resource.data, getAfter(gameQuestion(uid + '_' + slot)).data)))));
     }
-    match /{path=**}/familySlots/{slot} { allow list: if admin(); }
+    match /{path=**}/familySlots/{slot} { allow list: if familyTableEnabled() && admin(); }
     function gamePublished(id, q) {
       let proposal = gameProposal(q.owner, q.slot);
       return q.keys().hasOnly(['owner','slot','prompt','options','criteria','closesAt','status','winner'])
@@ -229,9 +231,9 @@ service cloud.firestore {
     }
     function gameChoice(choice, options) { return choice is int && choice >= 0 && choice < options.size(); }
     match /familyQuestions/{id} {
-      allow read: if approved();
-      allow create: if admin() && gamePublished(id, request.resource.data);
-      allow update: if admin() && resource.data.status in ['open','closed']
+      allow read: if familyTableEnabled() && approved();
+      allow create: if familyTableEnabled() && admin() && gamePublished(id, request.resource.data);
+      allow update: if familyTableEnabled() && admin() && resource.data.status in ['open','closed']
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','winner'])
         && ((request.resource.data.status in ['closed','cancelled'] && request.resource.data.winner == null)
           || (request.resource.data.status == 'resolved' && gameChoice(request.resource.data.winner, resource.data.options)));
@@ -261,14 +263,14 @@ service cloud.firestore {
       return person.status == 'approved' && person.name == name;
     }
     match /familyPlayers/{uid} {
-      allow read: if approved();
-      allow create: if approved() && (owner(uid) || admin())
+      allow read: if familyTableEnabled() && approved();
+      allow create: if familyTableEnabled() && approved() && (owner(uid) || admin())
         && request.resource.data.keys().hasOnly(['name','available','inPlay','lastQuestion'])
         && gameName(uid, request.resource.data.name)
         && request.resource.data.available == 100 && request.resource.data.inPlay == 0
         && request.resource.data.available is int && request.resource.data.inPlay is int
         && request.resource.data.lastQuestion == '';
-      allow update: if approved() && (
+      allow update: if familyTableEnabled() && approved() && (
         ((owner(uid) || admin()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
           && gameName(uid, request.resource.data.name))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available','inPlay','lastQuestion'])
@@ -284,9 +286,9 @@ service cloud.firestore {
         && gameChoice(d.choice, q.options) && d.status == 'pending' && d.placedAt == request.time;
     }
     match /familyPlayers/{uid}/familyBets/{id} {
-      allow read: if approved() && (owner(uid) || admin());
-      allow create: if approved() && owner(uid) && gameOpenBet(id, request.resource.data) && stakeDelta(uid, id);
-      allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','settledAt'])
+      allow read: if familyTableEnabled() && approved() && (owner(uid) || admin());
+      allow create: if familyTableEnabled() && approved() && owner(uid) && gameOpenBet(id, request.resource.data) && stakeDelta(uid, id);
+      allow update: if familyTableEnabled() && admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','settledAt'])
         && request.resource.data.settledAt == request.time && payoutDelta(uid, id);
     }
     // Unmatched paths and operations have no grant.

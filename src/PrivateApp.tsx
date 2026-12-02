@@ -4,7 +4,6 @@ import { SessionProvider, useSession } from './firebase/Session';
 import { PrivateGuest } from './firebase/PrivateGuest';
 import { PrivateAccess, AccountGate, SignOutButton } from './pages/PrivateAccess';
 import { PrivateAdmin } from './pages/PrivateAdmin';
-import { FamilyTable } from './game/FamilyTable';
 import { LuckyPass } from './components/LuckyPass';
 import { Title } from './components/TripUI';
 import { AdminMore } from './pages/AdminMore';
@@ -36,6 +35,7 @@ function Travel() {
   if (session.phase !== 'ready' || session.account?.status !== 'approved') return <AccountGate />;
   const account = session.account;
   const admin = account.role === 'administradora';
+  if (section === 'mesa') return <Navigate replace to="/viaje" />;
   let content;
   if (admin) {
     // Older cover postcards used participant destinations for every signed-in role.
@@ -44,7 +44,6 @@ function Travel() {
     }
     if (section === 'sorpresas') return <Navigate replace to="/viaje/solo-novia" />;
     if (section === 'mas') content = <AdminMore />;
-    else if (section === 'mesa') content = <FamilyTable key={account.id} uid={account.id} admin />;
     else if (section === 'mi-pase') content = <><Title kicker="Pase de organizadora" title="Mi perfil">{account.name}</Title><LuckyPass uid={account.id} /></>;
     else if (section === 'solo-novia') content = <BrideMessages />;
     else if (
@@ -88,10 +87,7 @@ function Travel() {
         )}
       </div>
       {content}
-      {admin && !section && <>
-        <LuckyPass uid={account.id} />
-        <Link className="utility" to="/viaje/mesa"><Icon name="star" /><strong>La mesa familiar</strong><Icon name="next" size={16} /></Link>
-      </>}
+      {admin && !section && <LuckyPass uid={account.id} />}
     </main>
   );
 }

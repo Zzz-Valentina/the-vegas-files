@@ -11,12 +11,16 @@ import { AccountGate } from './PrivateAccess';
 import '../styles/preview.css';
 
 export function UserPreview() {
-  const { audiencia } = useParams();
+  const { audiencia, uid, section } = useParams();
   const { phase, account } = useSession();
   if (phase !== 'ready' || account?.status !== 'approved') return <AccountGate />;
   if (account.role !== 'administradora') return <Navigate replace to="/viaje" />;
   if (audiencia !== 'invitada' && audiencia !== 'novia')
     return <Navigate replace to="/vista/invitada" />;
+  if (section === 'mesa') {
+    const home = '/vista/' + audiencia + (uid ? '/pase/' + encodeURIComponent(uid) : '');
+    return <Navigate replace to={home} />;
+  }
   return <AudiencePreview key={audiencia} audience={audiencia} />;
 }
 

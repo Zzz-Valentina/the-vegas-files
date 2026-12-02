@@ -2,7 +2,7 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { randomUUID } from 'node:crypto';
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
-import { project, register } from './fixtures';
+import { expectTableUnavailable, project, register } from './fixtures';
 
 async function capture(page: Page, name: string) {
   await page.evaluate(async () => {
@@ -53,6 +53,7 @@ async function checkParticipantHome(page: Page, role: 'invitada' | 'novia', name
     await page.goto('/viaje');
     const hero = page.locator('.participant-hero');
     await expect(hero.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+    await expectTableUnavailable(page);
     await expect(hero).toContainText(subtitle);
     await expect(hero.locator('.participant-countdown')).toContainText('113');
     const illustration = hero.locator('picture.hero-art img');
@@ -231,11 +232,13 @@ test('la administradora consulta ambos perfiles por UID en solo lectura', async 
     }
     page.on('request', inspect);
     await page.setViewportSize({ width: 390, height: 1010 });
-    await page.goto('/vista/invitada');
+    await page.goto('/vista/invitada/mesa');
+    await expect(page).toHaveURL(/\/vista\/invitada$/);
     const banner = page.getByRole('region', { name: 'Vista de usuaria' });
     const select = banner.getByLabel('Participante');
     await expect(banner).toContainText('Vista previa de Invitada · Solo lectura');
     await expect(page.getByRole('heading', { name: 'Así se verá tu pase', exact: true })).toBeVisible();
+    await expectTableUnavailable(page);
     await expect(select).toBeEnabled();
     const bottom = page.getByRole('navigation', { name: 'Navegación inferior' });
     await bottom.getByRole('link', { name: 'Mi perfil' }).click();
@@ -252,9 +255,10 @@ test('la administradora consulta ambos perfiles por UID en solo lectura', async 
     await expect(page.getByRole('button', { name: 'Descubrir mi número' })).toHaveCount(0);
     await expect(page.getByText('Llegada a Las Vegas', { exact: true }).first()).toBeVisible();
     await capture(page, 'invitada.png');
-    await bottom.getByRole('link', { name: 'La mesa', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'La mesa familiar' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Enviar a revisión|Confirmar apuesta|Revisar apuesta/ })).toHaveCount(0);
+    await page.goto('/vista/invitada/pase/' + ids[1] + '/mesa');
+    await expect(page).toHaveURL('/vista/invitada/pase/' + ids[1]);
+    await expect(page.getByRole('heading', { name: 'Hola, Alba Prueba' })).toBeVisible();
+    await expectTableUnavailable(page);
     await bottom.getByRole('link', { name: 'Preparativos' }).click();
     await expect(page.getByLabel('Pasaporte', { exact: true })).toBeChecked();
     await expect(page.getByLabel('Pasaporte', { exact: true })).toBeDisabled();
@@ -289,8 +293,15 @@ test('la administradora consulta ambos perfiles por UID en solo lectura', async 
 
     await banner.getByRole('link', { name: 'Novia', exact: true }).click();
     await expect(select).toHaveValue('');
+    await page.goto('/vista/novia/mesa');
+    await expect(page).toHaveURL(/\/vista\/novia$/);
+    await expectTableUnavailable(page);
     await select.selectOption(ids[2]);
     await expect(banner).toContainText('Vista previa de Luna Prueba · Solo lectura');
+    await page.goto('/vista/novia/pase/' + ids[2] + '/mesa');
+    await expect(page).toHaveURL('/vista/novia/pase/' + ids[2]);
+    await expect(page.getByRole('heading', { name: 'Vegas es tuya, Ana' })).toBeVisible();
+    await expectTableUnavailable(page);
     await page.reload();
     await expect(select).toHaveValue(ids[2]);
     await page.goto('/vista/novia/pase/' + ids[2] + '/cuentas');
@@ -305,6 +316,9 @@ test('la administradora consulta ambos perfiles por UID en solo lectura', async 
     await banner.getByRole('link', { name: 'Volver a mi panel' }).click();
     await expect(page.getByRole('heading', { name: 'Hola, Clara Prueba', exact: true })).toBeVisible();
     for (const [viewer, role, name] of [[guest, 'invitada', names[1]], [bride, 'novia', names[2]]] as const) {
+      await viewer.goto('/viaje/mesa');
+      await expect(viewer).toHaveURL(/\/viaje$/);
+      await expectTableUnavailable(viewer);
       await viewer.goto('/vista/invitada/pase/' + ids[1] + '/cuentas');
       await expect(viewer).toHaveURL(/\/viaje$/);
       await expect(viewer.getByRole('region', { name: 'Vista de usuaria' })).toHaveCount(0);

@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, getDocs, updateDoc } from 'firebase/firestore';
-import { project, register } from './fixtures';
+import { expectTableUnavailable, project, register } from './fixtures';
 
 const adminSections = ['Resumen', 'Itinerario', 'Invitadas', 'Cuentas', 'Más'];
-const guestSections = ['Inicio', 'Itinerario', 'Preparativos', 'La mesa', 'Mi perfil'];
+const guestSections = ['Inicio', 'Itinerario', 'Preparativos', 'Mi perfil'];
 function menu(page: Page, mobile: boolean) {
   return page.getByRole('navigation', {
     name: mobile ? 'Navegación inferior' : 'Navegación del viaje',
@@ -59,8 +59,10 @@ test('el panel, la portada y los enlaces antiguos mantienen el contexto en móvi
     await guest.setViewportSize({ width: 390, height: 844 });
     for (const mobile of [true, false]) {
       await page.setViewportSize({ width: mobile ? 390 : 1440, height: mobile ? 844 : 960 });
-      await page.goto('/viaje');
+      await page.goto('/viaje/mesa');
+      await expect(page).toHaveURL(/\/viaje$/);
       await checkMenu(page, mobile, adminSections, 'Resumen');
+      await expectTableUnavailable(page);
       await expect(page.getByRole('link', { name: /Solicitudes pendientes/ })).toHaveAttribute(
         'href',
         '/viaje/invitadas?estado=pendientes',
@@ -76,6 +78,7 @@ test('el panel, la portada y los enlaces antiguos mantienen el contexto en móvi
         await expect(page.getByRole('heading', { name: 'Página sin localizar' })).toHaveCount(0);
       }
       const more = page.getByRole('navigation', { name: 'Más opciones del panel' });
+      await expectTableUnavailable(page);
       for (const [label, path] of [
         ['Vuelos', 'vuelos'],
         ['Avisos', 'anuncios'],

@@ -19,7 +19,7 @@ export function LuckyPass({ uid, preview = false }: { uid?: string; preview?: bo
     const timer = window.setTimeout(() => setPhase('idle'), 1800);
     return () => window.clearTimeout(timer);
   }, [phase]);
-  async function reveal(skip: boolean) {
+  async function reveal() {
     if (preview || !uid || lock.current) return;
     lock.current = true;
     setPhase('saving');
@@ -28,7 +28,7 @@ export function LuckyPass({ uid, preview = false }: { uid?: string; preview?: bo
       const saved = await discoverLuckyNumber(uid);
       setChosen(saved);
       setNumber(saved);
-      setPhase(skip || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'idle' : 'spinning');
+      setPhase(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'idle' : 'spinning');
     } catch {
       setError('No se pudo confirmar tu número. Comprueba tu conexión y vuelve a intentarlo.');
       setPhase('idle');
@@ -52,10 +52,9 @@ export function LuckyPass({ uid, preview = false }: { uid?: string; preview?: bo
         {revealed ? <p>Este número forma parte de tu pase.</p> : preview ? <p>La participante descubrirá su número en su propio pase.</p> : number === undefined ? (
           error ? <button className="button soft" onClick={() => {setError(''); setAttempt(attempt + 1);}}>Reintentar</button> : <p role="status">Consultando tu pase…</p>
         ) : phase === 'spinning' ? <button className="button soft" onClick={() => setPhase('idle')}>Ver mi resultado</button> : (
-          <div className="lucky-actions">
-            <button className="button dark" disabled={phase !== 'idle'} onClick={() => void reveal(false)}>{phase === 'saving' ? 'Guardando…' : 'Descubrir mi número'}</button>
-            <button className="lucky-skip" disabled={phase !== 'idle'} onClick={() => void reveal(true)}>Omitir animación</button>
-          </div>
+          <button className="button dark" disabled={phase !== 'idle'} onClick={() => void reveal()}>
+            {phase === 'saving' ? 'Guardando…' : 'Descubrir mi número'}
+          </button>
         )}
         {error && <p role="alert">{error}</p>}
       </div>

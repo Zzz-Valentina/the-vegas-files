@@ -172,7 +172,6 @@ export function TripNav({
           ['Inicio', '', 'home'],
           ['Itinerario', '/itinerario', 'calendar'],
           ['Preparativos', '/preparativos', 'bag'],
-          ...(privateRole ? [['La mesa', '/mesa', 'star']] : []),
           ['Mi perfil', '/perfil', 'user'],
         ];
   return (
@@ -186,7 +185,7 @@ export function TripNav({
           (section === path ||
             (role === 'administradora' &&
               path === '/mas' &&
-              ['/vuelos', '/anuncios', '/informacion', '/solo-novia', '/mesa', '/mi-pase'].includes(section)) ||
+              ['/vuelos', '/anuncios', '/informacion', '/solo-novia', '/mi-pase'].includes(section)) ||
             (role !== 'administradora' &&
               path === '/perfil' &&
               ['/vuelos', '/cuentas'].includes(section)) ||
